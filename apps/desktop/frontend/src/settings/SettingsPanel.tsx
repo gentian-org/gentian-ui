@@ -31,10 +31,11 @@ export function SettingsPanel({ embedded = false }: SettingsPanelProps) {
   });
 
   const savedBackgroundQuery = useQuery({
-    queryKey: ["prefs", "background-blob"],
-    queryFn: fetchBackgroundBlob,
-    enabled: Boolean(prefsQuery.data?.hasBackground),
-    staleTime: 30_000,
+    queryKey: ["prefs", "background-blob", prefsQuery.data?.backgroundUrl ?? null],
+    queryFn: () => fetchBackgroundBlob(prefsQuery.data?.backgroundUrl ?? undefined),
+    enabled: Boolean(prefsQuery.data?.backgroundUrl),
+    // The address names one version of the image.
+    staleTime: Infinity,
   });
 
   useEffect(() => {

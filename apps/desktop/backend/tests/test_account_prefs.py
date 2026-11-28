@@ -51,9 +51,40 @@ async def test_prefs_background_roundtrip_auth_disabled():
         image = await client.get("/api/v1/prefs/background")
         assert image.status_code == 200
         assert image.headers["content-type"].startswith("image/png")
+        # Without a version the browser asks again each time.
+        assert image.headers["cache-control"] == "private, no-cache"
+
+        # The address the preferences name is versioned, and kept for good.
+        address = prefs2.json()["backgroundUrl"]
+        assert "?v=" in address
+        versioned = await client.get(address)
+        assert versioned.status_code == 200
+        assert versioned.content == png
+        assert "immutable" in versioned.headers["cache-control"]
+
+        # A browser that holds the current image is told so.
+        held = await client.get(
+            "/api/v1/prefs/background", headers={"If-None-Match": versioned.headers["etag"]}
+        )
+        assert held.status_code == 304
+        assert held.content == b""
+
+        # Another image moves the address; the old one is no longer kept.
+        gif = b"GIF89a" + b"\x00" * 16
+        again = await client.put(
+            "/api/v1/prefs/background",
+            files={"file": ("wall.gif", io.BytesIO(gif), "image/gif")},
+        )
+        assert again.status_code == 204
+        moved = (await client.get("/api/v1/prefs/")).json()["backgroundUrl"]
+        assert moved != address
+        stale = await client.get(address)
+        assert stale.content == gif
+        assert stale.headers["cache-control"] == "private, no-cache"
 
         delete = await client.delete("/api/v1/prefs/background")
         assert delete.status_code == 204
+        assert (await client.get("/api/v1/prefs/")).json()["backgroundUrl"] is None
 
 
 @pytest.mark.anyio

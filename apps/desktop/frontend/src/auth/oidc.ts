@@ -2,6 +2,7 @@
  * OIDC configuration from Vite env (M1, M3).
  * Public client + PKCE — no client secret in the browser.
  */
+import { forgetBackground } from "@/lib/backgroundChoice";
 import { loginPathWithReturnTo } from "@/lib/returnTo";
 
 export type OidcConfig = {
@@ -489,6 +490,8 @@ export async function signInAgain(returnTo = "/desktop"): Promise<void> {
 }
 
 export async function logoutRedirect(): Promise<void> {
+  // The next person at this browser is not shown this one's background.
+  forgetBackground(window.localStorage);
   if (isEdgeSession()) {
     // The edge's sign-out, not Keycloak's logout endpoint directly. Only the
     // edge holds the zone's ID token cookie, and Keycloak ends a session
