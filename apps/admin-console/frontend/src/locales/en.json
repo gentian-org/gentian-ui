@@ -584,7 +584,19 @@
     "countryNamed": "{{country}}. Apps such as the App Store are told it; it can be changed later.",
     "countryPlaceholder": "CH",
     "enterTenant": "Enter tenant",
-    "enterTenantHint": "This tenant lets the platform's administrators sign in to it. Opens its desktop through the kernel realm; you arrive as one of its administrators."
+    "enterTenantHint": "This tenant lets the platform's administrators sign in to it. Opens its desktop through the kernel realm; you arrive as one of its administrators.",
+    "asleep": "asleep",
+    "asleepHint": "This tenant runs nothing and keeps its data. Its addresses answer that it is asleep until it is woken.",
+    "awakeUntil": "awake until {{when}}",
+    "awakeUntilHint": "The tenant goes to sleep again by itself at that time.",
+    "putToSleep": "Put to sleep",
+    "putToSleepHint": "Its apps stop and its addresses answer that it is asleep. Its data stays.",
+    "wake": "Wake…",
+    "wakeTenant": "Wake tenant {{tenant}}",
+    "wakeForDays_one": "for {{count}} day",
+    "wakeForDays_other": "for {{count}} days",
+    "wakeForGood": "until it is put to sleep",
+    "couldNotChangeSleep": "The tenant could not be put to sleep or woken."
   },
   "usage": {
     "committed": "committed",
@@ -1552,5 +1564,21 @@
     "selectNone": "Select none",
     "always": "(administers every app)",
     "allApps": "(uses every app)"
+  },
+  "workspaceBackground": {
+    "title": "Desktop background",
+    "lead": "The image every member of this workspace sees on their desktop until they choose their own. JPEG, PNG, WebP or GIF, up to 5 MB.",
+    "loading": "Loading the desktop background…",
+    "unavailable": "The desktop background is not available right now.",
+    "otherWorkspace": "A workspace's desktop background is set in that workspace's own Admin Console.",
+    "none": "This workspace has no background of its own. Its desktops show the default.",
+    "previewAlt": "The workspace's desktop background",
+    "upload": "Upload image",
+    "uploading": "Uploading…",
+    "remove": "Remove",
+    "updated": "Desktop background updated. Members see it the next time they open their desktop.",
+    "removed": "Desktop background removed. The desktops show the default again.",
+    "wrongType": "Choose a JPEG, PNG, WebP or GIF image.",
+    "tooLarge": "The image is larger than 5 MB."
   }
 }

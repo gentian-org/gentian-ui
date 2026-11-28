@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-import { apiFetch } from "@/api/client";
+import { ApiError, apiFetch } from "@/api/client";
 import { getAccessToken } from "@/auth/oidc";
 
 export type AdminContext = {
@@ -1297,4 +1297,55 @@ export function updateTenantSettings(body: Omit<TenantSettings, "missing">, tena
     method: "PUT",
     body: JSON.stringify(body),
   });
+}
+
+/**
+ * The workspace's own desktop background: the image every member's desktop
+ * shows until that member chooses their own. Kept by the desktop of this
+ * console's tenant; the console relays.
+ */
+export const WORKSPACE_BACKGROUND_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+export const WORKSPACE_BACKGROUND_MAX_BYTES = 5 * 1024 * 1024;
+
+async function workspaceBackgroundRequest(tenant: string | undefined, init: RequestInit): Promise<Response> {
+  const token = getAccessToken();
+  const headers: Record<string, string> = { ...(init.headers as Record<string, string> | undefined) };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const response = await fetch(`/api/v1/admin/tenant-background${tenantQuery(tenant)}`, { ...init, headers });
+  if (response.ok || (response.status === 404 && init.method === "GET")) {
+    return response;
+  }
+  let detail: string | undefined;
+  try {
+    const body = (await response.json()) as { detail?: unknown };
+    if (typeof body.detail === "string" && body.detail) detail = body.detail;
+  } catch {
+    // The answer carried no reason.
+  }
+  throw new ApiError(
+    detail ? `API ${response.status}: ${detail}` : `API ${response.status}`,
+    undefined,
+    response.status,
+    detail,
+  );
+}
+
+/** The image, or null while the workspace has none of its own. */
+export async function fetchWorkspaceBackground(tenant?: string): Promise<Blob | null> {
+  const response = await workspaceBackgroundRequest(tenant, { method: "GET" });
+  return response.status === 404 ? null : response.blob();
+}
+
+export async function uploadWorkspaceBackground(file: File, tenant?: string): Promise<void> {
+  await workspaceBackgroundRequest(tenant, {
+    method: "PUT",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+}
+
+export async function removeWorkspaceBackground(tenant?: string): Promise<void> {
+  await workspaceBackgroundRequest(tenant, { method: "DELETE" });
 }

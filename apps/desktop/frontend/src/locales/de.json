@@ -41,7 +41,7 @@
     "backgroundUpload": "Bild hochladen",
     "backgroundUploading": "Wird hochgeladen…",
     "backgroundUpdated": "Hintergrund aktualisiert.",
-    "backgroundRestored": "Standardhintergrund wiederhergestellt.",
+    "backgroundRestored": "Ihr eigener Desktop-Hintergrund wurde entfernt.",
     "languageHint": "Wählen Sie die Sprache der Arbeitsoberfläche. Apps behalten ihre eigene.",
     "languageTenant": "Sprache meiner Organisation ({{language}})"
   },

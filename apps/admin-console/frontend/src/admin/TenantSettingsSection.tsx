@@ -8,6 +8,7 @@ import {
   type TenantOrganization,
   type TenantSettings,
 } from "@/api/admin";
+import { WorkspaceBackground } from "@/admin/WorkspaceBackground";
 import "./admin.css";
 
 /**
@@ -352,6 +353,7 @@ export function TenantSettingsSection({ tenant }: { tenant: string }) {
           {saveMutation.isPending ? t("tenantSettings.saving") : t("tenantSettings.save")}
         </button>
       </form>
+      <WorkspaceBackground tenant={tenant} />
     </section>
   );
 }

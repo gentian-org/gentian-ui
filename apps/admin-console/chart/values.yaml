@@ -134,6 +134,13 @@ registrar:
 usher:
   url: ""
 
+# The desktop API of the same tenant, where the tenant's desktop background is
+# kept: the desktop API's Service, e.g. http://desktop-gentian-portal-api:8000.
+# It takes the caller's own token, as the director does. Empty leaves that
+# part of the tenant's settings answering that it is not configured.
+desktop:
+  url: ""
+
 director:
   url: ""
   cluster: ""
