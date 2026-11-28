@@ -15,6 +15,7 @@ from app.core.rights import user_is_platform_admin, user_is_tenant_admin
 from app.core.tenant import resolve_user_context
 from app.services.shell_prefs_store import (
     ALLOWED_BACKGROUND_MIMES,
+    background_version,
     clear_background,
     get_background,
     get_summary,
@@ -33,7 +34,13 @@ def get_prefs(user: dict = Depends(get_current_user), settings: Settings = Depen
         "base": None,
         "theme": None,
         "hasBackground": summary.has_background,
-        "backgroundUrl": f"{settings.api_v1_str}/prefs/background" if summary.has_background else None,
+        # Versioned by the image's bytes: the address changes when the image
+        # does, so a browser may keep what it names for good.
+        "backgroundUrl": (
+            f"{settings.api_v1_str}/prefs/background?v={summary.background_version}"
+            if summary.has_background
+            else None
+        ),
         "customPrefs": summary.prefs_json,
         # The tenant's own language (AD-15). Beside the preferences rather
         # than inside them, because it is not this person's choice: it is what
@@ -63,22 +70,45 @@ def update_custom_prefs(
 
 
 
+# How long a browser keeps a background asked for under the address of its
+# current version: the address changes when the image does.
+VERSIONED_BACKGROUND_MAX_AGE = 31536000
+
+
 @router.get("/background")
 def get_prefs_background(
+    request: Request,
+    v: str | None = None,
     user: dict = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ) -> Response:
+    """This person's background.
+
+    Asked for under its current version (`?v=`, as `GET /prefs/` names it) it
+    is kept by the browser for good. Under any other address -- none, or a
+    version the image has moved on from -- the browser asks again each time,
+    and is answered 304 while it still holds the current image.
+    """
     tenant = resolve_user_context(user, settings)
     user_sub = str(user.get("sub") or "anonymous")
     stored = get_background(user_sub, tenant)
     if stored is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No custom background")
     data, mime = stored
-    return Response(
-        content=data,
-        media_type=mime,
-        headers={"Cache-Control": "private, max-age=60"},
-    )
+    version = background_version(data)
+    etag = f'"{version}"'
+    headers = {
+        "Cache-Control": (
+            f"private, max-age={VERSIONED_BACKGROUND_MAX_AGE}, immutable"
+            if v == version
+            else "private, no-cache"
+        ),
+        "ETag": etag,
+    }
+    held = [tag.strip().removeprefix("W/") for tag in request.headers.get("if-none-match", "").split(",")]
+    if etag in held:
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    return Response(content=data, media_type=mime, headers=headers)
 
 
 @router.put("/background", status_code=status.HTTP_204_NO_CONTENT)

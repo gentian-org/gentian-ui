@@ -76,13 +76,18 @@ export async function deleteBackground(): Promise<void> {
   await apiFetch<void>("/prefs/background", { method: "DELETE" });
 }
 
-export async function fetchBackgroundBlob(): Promise<Blob> {
+/**
+ * A person's background, as bytes. `address` is the versioned one the
+ * preferences name (`backgroundUrl`), which the browser keeps for good;
+ * without it the current image is asked for.
+ */
+export async function fetchBackgroundBlob(address = `${API_BASE}/prefs/background`): Promise<Blob> {
   const token = getAccessToken();
   const headers: Record<string, string> = {};
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const response = await fetch(`${API_BASE}/prefs/background`, { headers });
+  const response = await fetch(address, { headers });
   if (!response.ok) {
     throw new Error("Could not load background image");
   }

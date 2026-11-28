@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 
 from sqlalchemy import delete
@@ -18,17 +19,27 @@ ALLOWED_BACKGROUND_MIMES = {
 }
 
 
+def background_version(data: bytes) -> str:
+    """What a background's address is versioned by: its bytes, so the address
+    changes whenever the image does, however it was set."""
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
 @dataclass
 class ShellPrefsSummary:
     has_background: bool
+    # None without a background.
+    background_version: str | None
     prefs_json: dict | None
 
 
 def get_summary(user_sub: str, tenant: str) -> ShellPrefsSummary:
     with get_tenant_db_session(tenant) as session:
         row = session.get(UserShellPrefsRow, {"user_sub": user_sub, "tenant": tenant})
+        has_background = bool(row and row.background and row.background_mime)
         return ShellPrefsSummary(
-            has_background=bool(row and row.background),
+            has_background=has_background,
+            background_version=background_version(row.background) if has_background else None,
             prefs_json=row.prefs_json if (row and row.prefs_json) else {}
         )
 
