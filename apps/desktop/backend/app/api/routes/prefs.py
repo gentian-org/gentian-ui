@@ -36,9 +36,15 @@ def get_prefs(user: dict = Depends(get_current_user), settings: Settings = Depen
         "hasBackground": summary.has_background,
         # Versioned by the image's bytes: the address changes when the image
         # does, so a browser may keep what it names for good.
+        #
+        # The person's own, else the tenant's (app/api/routes/tenant_background.py),
+        # else none, which the desktop draws as its default. hasBackground
+        # says only whether the person chose one: it is what "restore" removes.
         "backgroundUrl": (
             f"{settings.api_v1_str}/prefs/background?v={summary.background_version}"
             if summary.has_background
+            else f"{settings.api_v1_str}/tenant-background?v={summary.tenant_background_version}"
+            if summary.tenant_background_version
             else None
         ),
         "customPrefs": summary.prefs_json,
@@ -95,6 +101,13 @@ def get_prefs_background(
     if stored is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No custom background")
     data, mime = stored
+    return background_response(request, v, data, mime)
+
+
+def background_response(request: Request, v: str | None, data: bytes, mime: str) -> Response:
+    """A background, with what tells a browser how long to keep it: for good
+    under the address of its current version, and otherwise only until it has
+    asked whether the image it holds is still the current one."""
     version = background_version(data)
     etag = f'"{version}"'
     headers = {
@@ -104,6 +117,7 @@ def get_prefs_background(
             else "private, no-cache"
         ),
         "ETag": etag,
+        "X-Content-Type-Options": "nosniff",
     }
     held = [tag.strip().removeprefix("W/") for tag in request.headers.get("if-none-match", "").split(",")]
     if etag in held:

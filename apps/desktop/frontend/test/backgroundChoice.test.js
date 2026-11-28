@@ -53,6 +53,14 @@ test("a choice is kept, recalled and forgotten", () => {
   assert.equal(recallBackground(kept), null);
 });
 
+test("the tenant's background is remembered like a person's own", () => {
+  const tenants = "/api/v1/tenant-background?v=fedcba9876543210";
+  const kept = storage();
+  rememberBackground(kept, tenants);
+  assert.equal(recallBackground(kept), tenants);
+  assert.equal(chosenBackground({ backgroundUrl: tenants }, null, false), tenants);
+});
+
 test("only an address this API names is taken back from memory", () => {
   for (const value of [
     "https://elsewhere.example/a.png",

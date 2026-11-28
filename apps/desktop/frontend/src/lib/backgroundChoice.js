@@ -17,8 +17,9 @@ export const DEFAULT_BACKGROUND = "default";
 const KEY = "gentian.desktop.background";
 
 // The only addresses painted from memory: what is kept goes into a
-// stylesheet value, so it is taken back only in the form this API names it.
-const ADDRESS = /^\/api\/v1\/prefs\/background\?v=[0-9a-f]{16}$/;
+// stylesheet value, so it is taken back only in the form this API names it,
+// for the person's own background or for the tenant's.
+const ADDRESS = /^\/api\/v1\/(prefs\/background|tenant-background)\?v=[0-9a-f]{16}$/;
 
 function admitted(value) {
   return value === DEFAULT_BACKGROUND || (typeof value === "string" && ADDRESS.test(value));
@@ -53,8 +54,8 @@ export function forgetBackground(storage) {
 }
 
 /**
- * What to paint: the address of the person's own background, DEFAULT_BACKGROUND,
- * or null for nothing yet. The preferences decide once they have answered;
+ * What to paint: the address the preferences name (the person's own background,
+ * else the tenant's), DEFAULT_BACKGROUND, or null for nothing yet. The preferences decide once they have answered;
  * until then the remembered choice stands, and when they cannot be had and
  * nothing is remembered, the default.
  */
