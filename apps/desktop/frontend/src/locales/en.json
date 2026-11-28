@@ -41,7 +41,7 @@
     "backgroundUpload": "Upload image",
     "backgroundUploading": "Uploading…",
     "backgroundUpdated": "Desktop background updated.",
-    "backgroundRestored": "Restored default desktop background.",
+    "backgroundRestored": "Your own desktop background was removed.",
     "languageHint": "Choose the language of the desktop. Apps keep their own.",
     "languageTenant": "My organization's language ({{language}})"
   },
