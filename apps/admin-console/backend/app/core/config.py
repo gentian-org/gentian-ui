@@ -59,6 +59,10 @@ class Settings(BaseSettings):
     # those routes answering 503 and naming this setting; the director is
     # not asked instead.
     usher_url: str | None = Field(default=None, alias="USHER_URL")
+    # The desktop API of this console's own tenant, on the cluster network:
+    # where the tenant's desktop background is kept. Unset leaves that part of
+    # the tenant's settings answering 503 and naming this setting.
+    desktop_api_url: str | None = Field(default=None, alias="DESKTOP_API_URL")
 
     auth_disabled: bool = Field(default=False, alias="AUTH_DISABLED")
 

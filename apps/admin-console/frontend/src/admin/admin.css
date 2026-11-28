@@ -1851,3 +1851,16 @@ fieldset.admin-console__choices > legend {
 .admin-console__access-detail-app {
   margin: 0.5rem 0;
 }
+
+/* The workspace's desktop background, as the desktop would show it. */
+.admin-console__background-preview {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--gtn-border);
+  border-radius: var(--gtn-r2);
+  margin: 0.5rem 0;
+}

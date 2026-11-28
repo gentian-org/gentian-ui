@@ -1564,5 +1564,21 @@
     "selectNone": "Keine auswählen",
     "always": "(verwaltet jede App)",
     "allApps": "(nutzt jede App)"
+  },
+  "workspaceBackground": {
+    "title": "Desktop-Hintergrund",
+    "lead": "Das Bild, das alle Mitglieder dieses Workspace auf ihrem Desktop sehen, bis sie ein eigenes wählen. JPEG, PNG, WebP oder GIF, bis 5 MB.",
+    "loading": "Desktop-Hintergrund wird geladen…",
+    "unavailable": "Der Desktop-Hintergrund ist im Moment nicht verfügbar.",
+    "otherWorkspace": "Der Desktop-Hintergrund eines Workspace wird in dessen eigener Admin Console festgelegt.",
+    "none": "Dieser Workspace hat keinen eigenen Hintergrund. Seine Desktops zeigen den Standard.",
+    "previewAlt": "Der Desktop-Hintergrund des Workspace",
+    "upload": "Bild hochladen",
+    "uploading": "Wird hochgeladen…",
+    "remove": "Entfernen",
+    "updated": "Desktop-Hintergrund aktualisiert. Mitglieder sehen ihn, wenn sie ihren Desktop das nächste Mal öffnen.",
+    "removed": "Desktop-Hintergrund entfernt. Die Desktops zeigen wieder den Standard.",
+    "wrongType": "Wählen Sie ein JPEG-, PNG-, WebP- oder GIF-Bild.",
+    "tooLarge": "Das Bild ist größer als 5 MB."
   }
 }
