@@ -119,7 +119,7 @@ describe("AccessSection", () => {
         [["admin", "apps", "status"], { tenant: "acme", apps: [] }],
       ]),
     );
-    expect(html).toContain("Who may do what in this tenant, and why.");
+    expect(html).toContain("Who may do what in this workspace, and why.");
     expect(html).toContain("Ada (ada@acme.example)");
     expect(html).toContain("Choose a person to see what they hold");
   });
@@ -148,7 +148,7 @@ describe("AccessSection", () => {
     expect(html).toContain("Executive");
     expect(html).toContain("Sales manager included by Executive");
     // A role held through a position names it.
-    expect(html).toContain("User of the tenant through the position Sales manager");
+    expect(html).toContain("User of the workspace through the position Sales manager");
     // A role the app declares keeps its own name and says where it is from.
     expect(html).toMatch(/manager\s+Declared by the app\s+through the position Sales manager/);
     expect(html).toContain("Also in effect, following from what is held here or beside it: salesman User of the app");
@@ -210,7 +210,7 @@ describe("AccessSection", () => {
       ]),
     );
     expect(html).toContain("Holds no position.");
-    expect(html).toContain("Holds nothing in the tenant.");
+    expect(html).toContain("Holds nothing in the workspace.");
     expect(html).toContain("Holds nothing in any app.");
   });
 
@@ -233,7 +233,7 @@ describe("AccessSection", () => {
         [["admin", "positions"], positions],
       ]),
     );
-    expect(html).toContain("From outside the tenant");
+    expect(html).toContain("From outside the workspace");
     expect(html).toContain("It follows from a role on the cluster.");
   });
 
@@ -257,7 +257,7 @@ describe("AccessSection", () => {
     const html = text(render(<PositionAccessView name="sales-manager" />, seed));
     expect(html).toContain("Runs the sales team.");
     expect(html).toMatch(/manager\s+Declared by the app\s+on the app\s+shop-sales/);
-    expect(html).toContain("User of the tenant on the tenant");
+    expect(html).toContain("User of the workspace on the workspace");
     expect(html).toContain("Includes: User");
     expect(html).toContain("Included by: Executive");
     expect(html).toContain("Ada (ada@acme.example)");
