@@ -299,6 +299,64 @@ async def purge_cluster_tenant(
     )
 
 
+@router.get("/tenants/{tenant}/sign-in")
+async def cluster_tenant_sign_in(
+    tenant: str,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """The tenants of this cluster whose people may sign in to this one, each
+    with the positions they are given (signInFrom), and the tenants its own
+    people may sign in to (signInTo)."""
+    return await director.forward(
+        settings,
+        "GET",
+        _cluster_path(settings, f"/tenants/{tenant}/sign-in"),
+        bearer_of(credentials),
+    )
+
+
+@router.put("/tenants/{tenant}/sign-in/{source}")
+async def set_cluster_tenant_sign_in(
+    tenant: str,
+    source: str,
+    body: dict,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Let the people of `source` sign in to `tenant` with the positions
+    given. The cluster administrator's act (`can_configure`): one commit by
+    the director of both tenants' line. Only the positions are relayed; the
+    director decides which may be given."""
+    positions = [p for p in body.get("positions") or [] if isinstance(p, str)]
+    return await director.forward(
+        settings,
+        "PUT",
+        _cluster_path(settings, f"/tenants/{tenant}/sign-in/{source}"),
+        bearer_of(credentials),
+        json_body={"positions": positions},
+    )
+
+
+@router.delete("/tenants/{tenant}/sign-in/{source}")
+async def remove_cluster_tenant_sign_in(
+    tenant: str,
+    source: str,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """End the sign-in of `source`'s people to `tenant`."""
+    return await director.forward(
+        settings,
+        "DELETE",
+        _cluster_path(settings, f"/tenants/{tenant}/sign-in/{source}"),
+        bearer_of(credentials),
+    )
+
+
 @router.post("/tenants/{tenant}/hibernate")
 async def hibernate_cluster_tenant(
     tenant: str,
