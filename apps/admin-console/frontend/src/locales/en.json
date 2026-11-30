@@ -712,7 +712,15 @@
     "theTenant": "The tenant itself",
     "role": "Role",
     "giveRole": "Give the role",
-    "secondFactorRequired": "This person now administers the tenant and will be asked to set up a second factor at their next sign-in."
+    "secondFactorRequired": "This person now administers the tenant and will be asked to set up a second factor at their next sign-in.",
+    "adminsEnterTitle": "Platform administrators may enter this workspace.",
+    "adminsEnterAtCreationBy": "{{who}} turned this on when creating the workspace, on {{when}}.",
+    "adminsEnterAtCreation": "The platform's administrator turned this on when creating the workspace.",
+    "adminsEnterBy": "{{who}} turned this on, on {{when}}.",
+    "adminsEnterOn": "It is turned on under Security.",
+    "adminsEnterMeans": "They sign in with their own account and arrive as administrators of this workspace. You can turn it off at any time.",
+    "adminsEnterOpenSecurity": "Open Security",
+    "adminsEnterDismiss": "Dismiss"
   },
   "checklist": {
     "filter": "Filter",
