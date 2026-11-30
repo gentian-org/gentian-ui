@@ -100,7 +100,7 @@ def _require_install_right(user: dict, settings: Settings) -> None:
         return
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
-        detail="Setting an app's tile for the tenant requires the right to install apps",
+        detail="Setting an app's tile for the workspace requires the right to install apps",
     )
 
 
@@ -125,7 +125,7 @@ async def put_tenant_tile(
 ) -> None:
     _require_install_right(user, settings)
     if _content_type(request) != tile_store.PNG:
-        raise HTTPException(status_code=415, detail="A tenant's tile is sent as image/png")
+        raise HTTPException(status_code=415, detail="A workspace's tile is sent as image/png")
     data = await _body(request)
     try:
         tile_store.check_tenant_tile(data)

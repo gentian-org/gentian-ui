@@ -116,7 +116,7 @@ async def admin_context(
         # administer this tenant is let in to see the Approvals screen and
         # nothing else of it: isTenantAdmin false, and the director refuses
         # them every other read and write.
-        raise HTTPException(status_code=403, detail="Tenant administrator privileges required")
+        raise HTTPException(status_code=403, detail="Workspace administrator privileges required")
     return AdminContextResponse(
         tenant=tenant,
         realm=settings.kernel_realm or tenant,

@@ -91,7 +91,7 @@ def check_tenant_tile(data: bytes) -> None:
         raise TileRefused(413, "A tile is at most 1 MiB")
     size = png_size(data)
     if size is None:
-        raise TileRefused(415, "A tenant's tile is a PNG")
+        raise TileRefused(415, "A workspace's tile is a PNG")
     width, height = size
     if width != height or not 0 < width <= MAX_TILE_SIDE:
         raise TileRefused(422, f"A tile is square and at most {MAX_TILE_SIDE} pixels wide")

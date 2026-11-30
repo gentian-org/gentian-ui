@@ -33,7 +33,7 @@ def _desktop_url(settings: Settings, tenant: str | None) -> str:
     if tenant and tenant != settings.tenant_id:
         raise HTTPException(
             status_code=409,
-            detail="A tenant's desktop background is set in that tenant's own Admin Console.",
+            detail="A workspace's desktop background is set in that workspace's own Admin Console.",
         )
     if not settings.desktop_api_url:
         raise HTTPException(

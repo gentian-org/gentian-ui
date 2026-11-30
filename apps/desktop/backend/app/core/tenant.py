@@ -45,6 +45,6 @@ def resolve_user_context(claims: dict[str, Any], settings: Settings) -> str:
         # serving nobody.
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="This desktop was not told which tenant it serves.",
+            detail="This desktop was not told which workspace it serves.",
         )
     return settings.kernel_domain

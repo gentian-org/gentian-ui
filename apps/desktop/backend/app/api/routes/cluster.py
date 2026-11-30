@@ -55,7 +55,7 @@ def _tenant(settings: Settings) -> str:
     if not name:
         raise HTTPException(
             status_code=503,
-            detail="This desktop does not know which tenant it belongs to.",
+            detail="This desktop does not know which workspace it belongs to.",
         )
     return name
 
