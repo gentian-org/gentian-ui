@@ -110,11 +110,72 @@ export async function createClusterTenant(
   requireMFA = true,
   /** ISO 3166-1 alpha-2; empty names none. */
   country = "",
+  /**
+   * The platform's administrators may sign in to it as its administrators
+   * (spec.platformAccess.adminsEnter). Creating the workspace is the one time
+   * the cluster's administrator says so; afterwards it is the workspace's
+   * administrators' switch.
+   */
+  adminsEnter = false,
 ): Promise<ClusterSettingsWriteResult> {
   const body = await apiFetch<{ status: string; commit?: string }>("/cluster/tenants", {
     method: "POST",
-    body: JSON.stringify({ name, displayName, requireMFA, ...(country ? { country } : {}) }),
+    body: JSON.stringify({
+      name,
+      displayName,
+      requireMFA,
+      ...(country ? { country } : {}),
+      ...(adminsEnter ? { platformAccess: { adminsEnter: true } } : {}),
+    }),
   });
+  return { ...body, changed: Boolean(body.commit) };
+}
+
+/**
+ * The positions a workspace gives the people of another who sign in to it:
+ * `user` lets them enter it, `all-apps` also gives them every installed app.
+ * The director takes a position of the workspace's own too, and never one
+ * that administers.
+ */
+export const SIGN_IN_POSITIONS = ["user", "all-apps"] as const;
+
+/** One workspace whose people may sign in to another, with what they are given. */
+export type TenantSignInSource = {
+  tenant: string;
+  positions: string[];
+  /** Only its people who hold one of these positions of their own workspace. */
+  holding?: string[];
+};
+
+export type TenantSignIn = {
+  tenant: string;
+  signInFrom: TenantSignInSource[];
+  /** The workspaces this one's people may sign in to. */
+  signInTo: string[];
+};
+
+export function fetchTenantSignIn(tenant: string) {
+  return apiFetch<TenantSignIn>(`/cluster/tenants/${encodeURIComponent(tenant)}/sign-in`);
+}
+
+/** Let the people of `source` sign in to `tenant` with the positions given. */
+export async function setTenantSignIn(
+  tenant: string,
+  source: string,
+  positions: string[],
+): Promise<ClusterSettingsWriteResult> {
+  const body = await apiFetch<{ status: string; commit?: string }>(
+    `/cluster/tenants/${encodeURIComponent(tenant)}/sign-in/${encodeURIComponent(source)}`,
+    { method: "PUT", body: JSON.stringify({ positions }) },
+  );
+  return { ...body, changed: Boolean(body.commit) };
+}
+
+export async function removeTenantSignIn(tenant: string, source: string): Promise<ClusterSettingsWriteResult> {
+  const body = await apiFetch<{ status: string; commit?: string }>(
+    `/cluster/tenants/${encodeURIComponent(tenant)}/sign-in/${encodeURIComponent(source)}`,
+    { method: "DELETE" },
+  );
   return { ...body, changed: Boolean(body.commit) };
 }
 

@@ -8,9 +8,12 @@ import {
   purgeClusterTenant,
   requestAdminInvitation,
   retireClusterTenant,
+  setTenantSignIn,
+  SIGN_IN_POSITIONS,
   wakeClusterTenant,
 } from "@/api/cluster";
 import { AdminActivationPanel } from "./AdminActivationPanel";
+import { SignInFields, TenantSignInPanel } from "./TenantSignInPanel";
 import { RetireTenantDialog, type RetireMode } from "./RetireTenantDialog";
 import "./admin.css";
 import { Trans, useTranslation } from "react-i18next";
@@ -56,6 +59,18 @@ export function TenantsSection() {
   // ISO 3166-1 alpha-2, or empty for none.
   const [country, setCountry] = useState("");
   const [recoveryEmail, setRecoveryEmail] = useState("");
+  // The platform's administrators may enter the new workspace as its
+  // administrators: theirs to say at creation only, off unless ticked.
+  const [adminsEnter, setAdminsEnter] = useState(false);
+  // The workspace whose people may sign in to the new one, and what they
+  // are given there; empty for nobody.
+  const [signInSource, setSignInSource] = useState("");
+  const [signInPosition, setSignInPosition] = useState<string>(SIGN_IN_POSITIONS[0]);
+  // A workspace that was created while its sign-in could not be written:
+  // said, with the way to write it again.
+  const [signInNotSet, setSignInNotSet] = useState<{ tenant: string; source: string; reason: string } | null>(null);
+  // The workspace whose sign-ins are open for change.
+  const [signInOf, setSignInOf] = useState<string | null>(null);
   // The administrator account being handed over: right after creating a
   // tenant (waiting out its provisioning), or for an existing one on request.
   // `invited` is a tenant whose invitation the registrar has taken: it is
@@ -92,7 +107,19 @@ export function TenantsSection() {
     mutationFn: async () => {
       const tenant = name.trim();
       const email = recoveryEmail.trim();
-      const result = await createClusterTenant(tenant, displayName.trim(), requireMFA, country.trim());
+      const result = await createClusterTenant(tenant, displayName.trim(), requireMFA, country.trim(), adminsEnter);
+      // The sign-in from another workspace is a second commit, of both
+      // workspaces' line. One that fails leaves a workspace that exists:
+      // it is said, and written again from the workspace's row.
+      let signInFailed: string | undefined;
+      const source = signInSource;
+      if (source) {
+        try {
+          await setTenantSignIn(tenant, source, [signInPosition]);
+        } catch (err) {
+          signInFailed = (err as Error).message || t("tenants.signInCouldNotChange");
+        }
+      }
       // The tenant is committed. With an address, the invitation is handed to
       // the registrar now: it keeps the request and mails the invitation when
       // the tenant is ready, whether or not this page is still open. Without
@@ -109,9 +136,13 @@ export function TenantsSection() {
           notKept = (err as Error).message || t("tenants.couldNotCreate");
         }
       }
-      return { result, tenant, email, invited, notKept };
+      return { result, tenant, email, invited, notKept, source, signInFailed };
     },
-    onSuccess: ({ result, tenant, email, invited, notKept }) => {
+    onSuccess: ({ result, tenant, email, invited, notKept, source, signInFailed }) => {
+      setSignInNotSet(signInFailed ? { tenant, source, reason: signInFailed } : null);
+      setAdminsEnter(false);
+      setSignInSource("");
+      setSignInPosition(SIGN_IN_POSITIONS[0]);
       setActivating({ tenant, email, auto: !invited, invited, notKept });
       void invalidateInvitations();
       setName("");
@@ -192,6 +223,34 @@ export function TenantsSection() {
         <p className="admin-console__error">
           {(createMutation.error as Error).message || t("tenants.couldNotCreate")}
         </p>
+      ) : null}
+
+      {signInNotSet ? (
+        <p className="admin-console__error">
+          {t("tenants.signInNotSet", signInNotSet)}{" "}
+          <button
+            type="button"
+            className="admin-console__btn admin-console__btn--quiet"
+            onClick={() => {
+              setSignInOf(signInNotSet.tenant);
+              setSignInNotSet(null);
+            }}
+          >
+            {t("tenants.signInManage")}
+          </button>
+        </p>
+      ) : null}
+      {signInOf ? (
+        <TenantSignInPanel
+          key={signInOf}
+          tenant={signInOf}
+          candidates={tenants.filter((tenant) => !tenant.purging).map((tenant) => tenant.name)}
+          onCommitted={(result) => {
+            setLastCommit(result.commit ?? null);
+            void invalidate();
+          }}
+          onClose={() => setSignInOf(null)}
+        />
       ) : null}
 
       {activating && (
@@ -282,6 +341,16 @@ export function TenantsSection() {
                         {t("tenants.enterTenant")}
                       </a>
                     ) : null}
+                    {tenant.protected || tenant.purging ? null : (
+                      <button
+                        type="button"
+                        className="admin-console__btn admin-console__btn--quiet"
+                        title={t("tenants.signInManageHint")}
+                        onClick={() => setSignInOf(tenant.name)}
+                      >
+                        {t("tenants.signInManage")}
+                      </button>
+                    )}
                     {tenant.protected || tenant.purging ? null : (
                       <>
                         {tenant.asleep || tenant.awakeUntil ? (
@@ -437,6 +506,21 @@ export function TenantsSection() {
             <input type="checkbox" checked={requireMFA} onChange={(e) => setRequireMFA(e.target.checked)} />
             <span>{t("tenants.requireMFA")}</span>
           </label>
+          <div className="admin-console__field">
+            <label className="admin-console__checkbox">
+              <input type="checkbox" checked={adminsEnter} onChange={(e) => setAdminsEnter(e.target.checked)} />
+              <span>{t("tenants.adminsEnterOption")}</span>
+            </label>
+            <p className="admin-console__hint">{t("tenants.adminsEnterOptionHint")}</p>
+          </div>
+          <SignInFields
+            idPrefix="tenant-sign-in"
+            candidates={tenants.filter((tenant) => !tenant.purging).map((tenant) => tenant.name)}
+            source={signInSource}
+            position={signInPosition}
+            onSource={setSignInSource}
+            onPosition={setSignInPosition}
+          />
           <div className="admin-console__form-footer">
             <button
               type="submit"

@@ -40,10 +40,10 @@ describe("PositionsSection", () => {
     const html = text(render(<PositionsSection />, [[["admin", "positions"], positions]]));
     expect(html).toContain("A position is a named set of roles");
     // The four every tenant has, in the platform's words and marked as such.
-    for (const label of ["User", "All apps", "App administrator", "Tenant administrator"]) expect(html).toContain(label);
-    expect(html.match(/Every tenant has it/g)).toHaveLength(4);
+    for (const label of ["User", "All apps", "App administrator", "Workspace administrator"]) expect(html).toContain(label);
+    expect(html.match(/Every workspace has it/g)).toHaveLength(4);
     // The tenant's own by their titles, and by the name where none was given.
-    const order = ["Tenant administrator", "Executive", "interns", "Sales manager"].map((label) => html.indexOf(label));
+    const order = ["Workspace administrator", "Executive", "interns", "Sales manager"].map((label) => html.indexOf(label));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(order.every((at) => at >= 0)).toBe(true);
     expect(html).toContain("Who holds a position changes at once.");
@@ -69,7 +69,7 @@ describe("position labels", () => {
     expect(positionLabel(t, "user")).toBe("User");
     expect(positionLabel(t, "all-apps")).toBe("All apps");
     expect(isShipped("sales-manager")).toBe(false);
-    expect(positionLabel(t, "tenant-administrator")).toBe("Tenant administrator");
+    expect(positionLabel(t, "tenant-administrator")).toBe("Workspace administrator");
     expect(positionLabel(t, "sales-manager", positions.positions)).toBe("Sales manager");
     expect(positionLabel(t, "interns", positions.positions)).toBe("interns");
     // One the list does not have keeps its name: it may have been removed since.
@@ -88,14 +88,14 @@ describe("position labels", () => {
   it("says what User and All apps give, in English and German", () => {
     const de = i18n.getFixedT("de");
     expect(de("positions.shipped_all-apps")).toBe("Alle Apps");
-    expect(t("positions.shippedHint_user")).toMatch(/^Enters the tenant: its desktop, no apps\./);
-    expect(t("positions.shippedHint_all-apps")).toMatch(/^Uses every app installed in the tenant/);
-    expect(de("positions.shippedHint_all-apps")).toMatch(/^Nutzt jede im Mandanten installierte App/);
+    expect(t("positions.shippedHint_user")).toMatch(/^Enters the workspace: its desktop, no apps\./);
+    expect(t("positions.shippedHint_all-apps")).toMatch(/^Uses every app installed in the workspace/);
+    expect(de("positions.shippedHint_all-apps")).toMatch(/^Nutzt jede im Arbeitsbereich installierte App/);
   });
 
   it("names a role in words, and leaves one an app declares as the app named it", () => {
     expect(roleLabel(t, "app", "admin")).toBe("Administrator of the app");
-    expect(roleLabel(t, "tenant", "user")).toBe("User of the tenant");
+    expect(roleLabel(t, "tenant", "user")).toBe("User of the workspace");
     expect(roleLabel(t, "app", "sales-manager")).toBe("sales-manager");
   });
 });

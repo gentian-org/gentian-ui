@@ -30,7 +30,7 @@ describe("InstallAsks", () => {
     expect(html).toContain("api.recorder.example");
     expect(html).toContain("Reads the recordings people connected.");
     expect(html).toContain("relay");
-    expect(html).toContain("addresses outside the tenant");
+    expect(html).toContain("addresses outside the workspace");
   });
 
   it("offers the approval to the perimeter approver", () => {
@@ -128,7 +128,7 @@ describe("InstallDialog", () => {
     expect(rows).toEqual([
       ["All apps", true],
       ["App administrator", true],
-      ["Tenant administrator", false],
+      ["Workspace administrator", false],
       ["Sales", false],
     ]);
   });
