@@ -62,6 +62,17 @@ describe("TenantsSection", () => {
     }
   });
 
+  it("offers a workspace's details in its row, and not for one being purged", () => {
+    const html = render([
+      { name: "platform", apps: [], protected: true },
+      { name: "acme", apps: [], protected: false },
+      { name: "gone", apps: [], protected: false, purging: true },
+    ]);
+    expect(row(html, "platform")).toContain(">Details<");
+    expect(row(html, "acme")).toContain(">Details<");
+    expect(row(html, "gone")).not.toContain(">Details<");
+  });
+
   it("offers, when creating a workspace, to let platform administrators enter and another workspace's people sign in", () => {
     const html = render([
       { name: "team", apps: [], protected: false },

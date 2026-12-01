@@ -13,6 +13,7 @@ import {
   wakeClusterTenant,
 } from "@/api/cluster";
 import { AdminActivationPanel } from "./AdminActivationPanel";
+import { TenantDetailsDialog } from "./TenantDetailsDialog";
 import { SignInFields, TenantSignInPanel } from "./TenantSignInPanel";
 import { RetireTenantDialog, type RetireMode } from "./RetireTenantDialog";
 import "./admin.css";
@@ -98,6 +99,8 @@ export function TenantsSection() {
   // asking: its activation is not offered a second time in its row.
   const [waitingFor, setWaitingFor] = useState<string | null>(null);
   const [lastCommit, setLastCommit] = useState<string | null>(null);
+  // The workspace whose details are open.
+  const [detailsOf, setDetailsOf] = useState<string | null>(null);
   // Retiring or purging asks in a dialog, behind the tenant's name typed out.
   const [confirming, setConfirming] = useState<string | null>(null);
 
@@ -309,6 +312,16 @@ export function TenantsSection() {
                 <td>{tenant.apps.length === 0 ? "—" : tenant.apps.join(", ")}</td>
                 <td>
                   <span className="admin-console__actions">
+                    {tenant.purging ? null : (
+                      <button
+                        type="button"
+                        className="admin-console__btn admin-console__btn--quiet"
+                        title={t("tenants.detailsHint")}
+                        onClick={() => setDetailsOf(tenant.name)}
+                      >
+                        {t("tenants.details")}
+                      </button>
+                    )}
                     {tenant.purging ? null : invitationPending.has(tenant.name) ? (
                       <span
                         className="admin-console__badge admin-console__badge--info"
@@ -418,6 +431,15 @@ export function TenantsSection() {
           </tbody>
         </table>
       </div>
+
+      {detailsOf ? (
+        <TenantDetailsDialog
+          key={detailsOf}
+          tenant={detailsOf}
+          onSaved={() => void invalidate()}
+          onClose={() => setDetailsOf(null)}
+        />
+      ) : null}
 
       {confirming ? (
         <RetireTenantDialog

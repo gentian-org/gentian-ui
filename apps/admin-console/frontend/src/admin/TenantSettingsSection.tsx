@@ -8,6 +8,7 @@ import {
   type TenantOrganization,
   type TenantSettings,
 } from "@/api/admin";
+import { ApiError } from "@/api/client";
 import { WorkspaceBackground } from "@/admin/WorkspaceBackground";
 import "./admin.css";
 
@@ -60,6 +61,15 @@ function browserTimeZone(): string {
   }
 }
 
+/**
+ * What to say when the settings did not come. Refused is not broken: the
+ * workspace's details are not this person's to see, and calling them
+ * unavailable would send them looking for a fault.
+ */
+export function unavailableKey(error: unknown): "tenantSettings.notYours" | "tenantSettings.unavailable" {
+  return error instanceof ApiError && error.status === 403 ? "tenantSettings.notYours" : "tenantSettings.unavailable";
+}
+
 type Form = Omit<TenantSettings, "missing">;
 
 function formOf(settings: TenantSettings): Form {
@@ -74,7 +84,14 @@ function formOf(settings: TenantSettings): Form {
   };
 }
 
-export function TenantSettingsSection({ tenant }: { tenant: string }) {
+export function TenantSettingsSection({
+  tenant,
+  onSaved,
+}: {
+  tenant: string;
+  /** Told after a save, for a caller that shows some of this elsewhere. */
+  onSaved?: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const queryClient = useQueryClient();
@@ -99,6 +116,7 @@ export function TenantSettingsSection({ tenant }: { tenant: string }) {
       setError(null);
       setSuccess(t("tenantSettings.saved"));
       await queryClient.invalidateQueries({ queryKey: ["admin", "tenant-settings", tenant] });
+      onSaved?.();
     },
     onError: (err: Error) => {
       setSuccess(null);
@@ -120,7 +138,7 @@ export function TenantSettingsSection({ tenant }: { tenant: string }) {
     return <p className="admin-console__loading">{t("tenantSettings.loading")}</p>;
   }
   if (settingsQuery.isError || !settingsQuery.data || !form) {
-    return <p className="admin-console__error">{t("tenantSettings.unavailable")}</p>;
+    return <p className="admin-console__error">{t(unavailableKey(settingsQuery.error))}</p>;
   }
 
   const missing = settingsQuery.data.missing;
