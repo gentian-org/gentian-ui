@@ -8,6 +8,7 @@ from app.api.routes import (
     account,
     cluster,
     connections,
+    departures,
     devices,
     health,
     llm,
@@ -98,3 +99,6 @@ app.include_router(tenant_background.router, prefix=settings.api_v1_str)
 # Not under the API's prefix, which the edge routes: a contract is called by
 # a component inside the cluster and is nothing a browser reaches.
 app.include_router(notices.router, prefix="/contracts/v1")
+# Nor is this: the platform tells the desktop that a person of its realm was
+# removed, from inside the cluster.
+app.include_router(departures.router, prefix="/platform/v1")

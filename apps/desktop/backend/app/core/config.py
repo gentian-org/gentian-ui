@@ -81,6 +81,16 @@ class Settings(BaseSettings):
     # been granted the contract and the route answers 503. Never logged.
     notices_key: SecretStr | None = Field(default=None, alias="NOTICES_KEY")
 
+    # The key the platform signs a departure with: a person of this tenant's
+    # realm was removed, and their rows go (POST /platform/v1/departures).
+    # The operator writes it into the Secret departures-desktop of the
+    # tenant's namespace, which the chart mounts; the file is read on every
+    # request, so a key written after the pod started is picked up without a
+    # restart. DEPARTURES_KEY is for running outside a cluster. With neither
+    # the route answers 503. Never logged.
+    departures_key_file: str | None = Field(default=None, alias="DEPARTURES_KEY_FILE")
+    departures_key: SecretStr | None = Field(default=None, alias="DEPARTURES_KEY")
+
     database_url: str | None = Field(default=None, alias="DATABASE_URL")
     portal_shell_secrets_namespace: str = Field(
         default="platform-kernel",
