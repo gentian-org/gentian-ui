@@ -512,6 +512,9 @@
     "platformAccessUnchanged": "The workspace already says so; nothing was committed."
   },
   "tenants": {
+    "details": "Details",
+    "detailsHint": "Who this workspace is: its names, country, languages and organization, as its own administrators keep them.",
+    "detailsTitle": "Details of workspace <mono>{{tenant}}</mono>",
     "apps": "Apps",
     "bringATenantOn": "Bring a tenant on",
     "cancel": "Cancel",
@@ -1341,6 +1344,7 @@
     "notAllowlisted": "Not yet on the cluster's allowlist (<mono>{{entry}}</mono>); approving it adds it there too."
   },
   "tenantSettings": {
+    "notYours": "This workspace's details are not yours to see.",
     "title": "Workspace settings",
     "lead": "Who this organization is. Apps set themselves up from it when they are installed: company, currency, languages, time zone. A later change here does not rewrite what an app already holds.",
     "incomplete": "Fill in the required fields before installing apps, so they set themselves up for this organization rather than a placeholder.",

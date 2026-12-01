@@ -89,6 +89,13 @@ export type ClusterTenant = {
    * director, which is a no.
    */
   adminsEnter?: boolean;
+  /**
+   * Whether the person asking may set this tenant's policy, as the director
+   * would decide: the cluster's administrators may while the tenant is
+   * operated by its cluster, and not in one that administers itself. Absent
+   * from an older director, which leaves the deciding to the attempt.
+   */
+  canSetPolicy?: boolean;
   /** True while the tenant sleeps: it runs nothing and keeps its data. */
   asleep?: boolean;
   /** When a tenant that is kept awake sleeps again, while that is ahead. */

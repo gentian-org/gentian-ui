@@ -518,6 +518,9 @@
     "platformAccessUnchanged": "Der Arbeitsbereich sagt das bereits; nichts wurde committet."
   },
   "tenants": {
+    "details": "Details",
+    "detailsHint": "Wer dieser Arbeitsbereich ist: seine Namen, sein Land, seine Sprachen und seine Organisation, wie seine eigenen Administratoren sie führen.",
+    "detailsTitle": "Details des Arbeitsbereichs <mono>{{tenant}}</mono>",
     "apps": "Apps",
     "bringATenantOn": "Mandanten aufnehmen",
     "cancel": "Abbrechen",
@@ -1341,6 +1344,7 @@
     "notAllowlisted": "Noch nicht auf der Ausnahmeliste des Clusters (<mono>{{entry}}</mono>); die Genehmigung trägt sie dort mit ein."
   },
   "tenantSettings": {
+    "notYours": "Die Details dieses Arbeitsbereichs dürfen Sie nicht einsehen.",
     "title": "Arbeitsbereichseinstellungen",
     "lead": "Wer diese Organisation ist. Apps richten sich bei der Installation danach ein: Firma, Währung, Sprachen, Zeitzone. Eine spätere Änderung hier schreibt nicht um, was eine App bereits gespeichert hat.",
     "incomplete": "Füllen Sie die Pflichtfelder aus, bevor Sie Apps installieren, damit sie sich für diese Organisation einrichten und nicht mit Platzhaltern.",
