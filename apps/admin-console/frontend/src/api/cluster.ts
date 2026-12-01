@@ -480,6 +480,20 @@ export type UpdateEntry = {
   ready: boolean;
 };
 
+/**
+ * Whether an entry's last update failed and is halted: the app is pinned to
+ * the build that was asked for, and the move to it was rolled back or did not
+ * start. The cluster tries it again only when somebody asks.
+ */
+export function updateFailed(e: UpdateEntry): boolean {
+  return (
+    !e.outdated &&
+    Boolean(e.pinned) &&
+    e.rollout?.target === e.pinned &&
+    (e.rollout?.phase === "RolledBack" || e.rollout?.phase === "Failed")
+  );
+}
+
 export type UpdateReport = {
   cluster: string;
   policy: { mode: string; window?: { start?: string; end?: string; timezone?: string }; apps?: Record<string, string> };

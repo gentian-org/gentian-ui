@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 import { ApiError, apiFetch } from "@/api/client";
 import { getAccessToken } from "@/auth/oidc";
+import type { UpdateEntry } from "@/api/cluster";
 
 export type AdminContext = {
   tenant: string;
@@ -1235,6 +1236,27 @@ export type AppHold = {
 
 export function fetchAppStates() {
   return apiFetch<{ tenant: string; apps: AppState[] }>("/admin/apps/status");
+}
+
+/**
+ * How each of this tenant's apps stands against the newest build its catalog
+ * offers, and how its last update ended: the director's update report for
+ * this one tenant.
+ */
+export function fetchAppUpdates() {
+  return apiFetch<{ entries: UpdateEntry[] }>("/admin/apps/updates");
+}
+
+/**
+ * Ask for one app's update: an update that failed is tried once more, an app
+ * behind its catalog's newest build is moved to it. The director decides
+ * whether this person may.
+ */
+export function updateApp(profile: string) {
+  return apiFetch<{ status: string; to?: string; commit?: string; message?: string }>(
+    `/admin/apps/${encodeURIComponent(profile)}/update`,
+    { method: "POST" },
+  );
 }
 
 // --- The platform's administrators entering the tenant (iam.md 1.1c) --------

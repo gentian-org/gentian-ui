@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { fetchClusterUpdates, moveOutdated, setAppUpdateMode, type UpdateEntry } from "@/api/cluster";
+import { fetchClusterUpdates, moveOutdated, setAppUpdateMode, updateFailed, type UpdateEntry } from "@/api/cluster";
 import "./admin.css";
 
 const MODES = ["", "latest", "manual", "tenant"] as const;
@@ -64,7 +64,7 @@ export function UpdatesSection() {
     if (e.rollout && (e.rollout.phase === "Exporting" || e.rollout.phase === "Rolling")) return t("updates.moving");
     if (e.outdated && e.held && e.held.length > 0) return t("updates.outdatedHeld");
     if (e.outdated) return t("updates.outdated");
-    if (e.rollout && e.rollout.phase === "RolledBack") return t("updates.rolledBack", { reason: e.rollout.message ?? "" });
+    if (updateFailed(e)) return t("updates.failed", { reason: e.rollout?.message || e.rollout?.reason || "" });
     return t("updates.current");
   };
 
@@ -162,6 +162,18 @@ export function UpdatesSection() {
               </td>
               <td>
                 {state(e)}
+                {updateFailed(e) ? (
+                  <div>
+                    <button
+                      type="button"
+                      className="admin-console__btn"
+                      disabled={move.isPending}
+                      onClick={() => move.mutate([e])}
+                    >
+                      {t("updates.retry")}
+                    </button>
+                  </div>
+                ) : null}
                 {e.held && e.held.length > 0 ? (
                   <ul className="admin-console__meta">
                     {e.held.map((h) => (
