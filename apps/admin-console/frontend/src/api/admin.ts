@@ -1387,3 +1387,32 @@ export async function uploadWorkspaceBackground(file: File, tenant?: string): Pr
 export async function removeWorkspaceBackground(tenant?: string): Promise<void> {
   await workspaceBackgroundRequest(tenant, { method: "DELETE" });
 }
+
+/**
+ * An account that waits to come into the workspace (gentian-os
+ * internal/applifecycle/http_sign_ups.go). `pending` waits for an
+ * administrator's decision; `queued` waits for a seat of a capped workspace,
+ * with its place in line, counted with the seats, and when it gets its seat.
+ */
+export type WaitingSignUp = {
+  address: string;
+  account: string;
+  state: "queued" | "pending";
+  signedUpAt: string;
+  place?: number;
+  seatAt?: string;
+};
+
+export function fetchSignUps(tenant?: string) {
+  return apiFetch<{ signUps: WaitingSignUp[] }>(`/admin/sign-ups${tenantQuery(tenant)}`);
+}
+
+/** Let one pending account in. */
+export function approveSignUp(address: string, tenant?: string) {
+  return postAction<{ address: string; approved: boolean }>("/admin/sign-ups/approve", { address }, tenant);
+}
+
+/** Refuse one waiting account; the account is removed. */
+export function refuseSignUp(address: string, tenant?: string) {
+  return postAction<{ address: string; approved: boolean }>("/admin/sign-ups/refuse", { address }, tenant);
+}

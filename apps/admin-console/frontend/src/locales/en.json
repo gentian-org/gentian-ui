@@ -750,6 +750,22 @@
     "adminsEnterOpenSecurity": "Open Security",
     "adminsEnterDismiss": "Dismiss"
   },
+  "signUps": {
+    "pendingTitle_one": "{{count}} sign-up waiting for approval",
+    "pendingTitle_other": "{{count}} sign-ups waiting for approval",
+    "pendingLead": "These accounts signed up and wait for an administrator. They are not members until one is approved; a refused account is removed.",
+    "queueTitle_one": "{{count}} sign-up waiting for a seat",
+    "queueTitle_other": "{{count}} sign-ups waiting for a seat",
+    "queueLead": "This workspace has a limited number of seats. These accounts wait in line and get their seat the night shown, as seats become free.",
+    "colAddress": "Address",
+    "colSignedUp": "Signed up",
+    "colPlace": "Place",
+    "colSeatNight": "Gets a seat the night of",
+    "approve": "Approve",
+    "refuse": "Refuse",
+    "refuseConfirm": "Refuse {{address}}? The account is removed.",
+    "cannotBeRead": "The sign-ups waiting for this workspace cannot be read."
+  },
   "checklist": {
     "filter": "Filter",
     "empty": "Nothing matches."

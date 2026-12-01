@@ -750,6 +750,22 @@
     "adminsEnterOpenSecurity": "Sicherheit öffnen",
     "adminsEnterDismiss": "Ausblenden"
   },
+  "signUps": {
+    "pendingTitle_one": "{{count}} Registrierung wartet auf Freigabe",
+    "pendingTitle_other": "{{count}} Registrierungen warten auf Freigabe",
+    "pendingLead": "Diese Konten haben sich registriert und warten auf eine Administratorin oder einen Administrator. Sie sind erst Mitglieder, wenn sie freigegeben sind; ein abgelehntes Konto wird entfernt.",
+    "queueTitle_one": "{{count}} Registrierung wartet auf einen Platz",
+    "queueTitle_other": "{{count}} Registrierungen warten auf einen Platz",
+    "queueLead": "Dieser Arbeitsbereich hat eine begrenzte Anzahl Plätze. Diese Konten warten in der Reihe und erhalten ihren Platz in der angegebenen Nacht, sobald Plätze frei werden.",
+    "colAddress": "Adresse",
+    "colSignedUp": "Registriert",
+    "colPlace": "Platz",
+    "colSeatNight": "Erhält einen Platz in der Nacht vom",
+    "approve": "Freigeben",
+    "refuse": "Ablehnen",
+    "refuseConfirm": "{{address}} ablehnen? Das Konto wird entfernt.",
+    "cannotBeRead": "Die wartenden Registrierungen dieses Arbeitsbereichs können nicht gelesen werden."
+  },
   "checklist": {
     "filter": "Filtern",
     "empty": "Nichts passt."

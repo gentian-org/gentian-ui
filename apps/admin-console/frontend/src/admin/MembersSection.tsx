@@ -28,6 +28,7 @@ import { Checklist, type ChecklistItem } from "./Checklist";
 import { allPositions, roleLabel } from "./positionLabels";
 import { PersonRoleMatrix } from "./AccessSection";
 import { PlatformAccessNotice } from "./PlatformAccessNotice";
+import { SignUpsCards } from "./SignUps";
 import { useMatrixRows } from "./RoleMatrix";
 import "./admin.css";
 import { formatDate } from "@/lib/format";
@@ -108,6 +109,8 @@ export function MembersSection({ onOpenSecurity }: { onOpenSecurity?: () => void
           templatesOffered={settingsQuery.data?.templates ?? false}
           onInvited={refresh}
         />
+
+        <SignUpsCards />
 
         <div className="admin-console__card">
           <div className="admin-console__card-main">
