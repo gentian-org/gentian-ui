@@ -31,6 +31,7 @@ import { AppLeftovers } from "./AppLeftovers";
 import { AppPublicAddresses } from "./AppPublicAddresses";
 import { PositionChecklist, choosablePositions } from "./PositionChecklist";
 import { RoleHolders } from "./RoleHolders";
+import { AppUpdatePart } from "./AppUpdate";
 import "./admin.css";
 import { formatDateTime } from "@/lib/format";
 
@@ -441,6 +442,11 @@ function StatePart({
             t("apps.unknown")
           )}
         </Fact>
+        {declared ? (
+          <Fact label={t("apps.updates")}>
+            <AppUpdatePart profile={row.profile} />
+          </Fact>
+        ) : null}
         <Fact label={t("apps.inGit")}>
           {declared ? t("apps.declaredYes") : declaredKnown ? t("apps.declaredNo") : t("apps.unknown")}
         </Fact>

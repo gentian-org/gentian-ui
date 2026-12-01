@@ -985,3 +985,59 @@ def test_an_addon_is_not_made_for_everyone_from_here(monkeypatch):
     )
     assert answer.status_code in (404, 405)
     assert seen == {}
+
+
+# -- updates ----------------------------------------------------------------
+
+
+def test_the_tenants_update_report_is_the_directors_answer_untouched(monkeypatch):
+    seen: dict = {}
+    body = {
+        "entries": [
+            {
+                "tenant": "platform",
+                "profile": "wiki",
+                "outdated": False,
+                "mode": "latest",
+                "rollout": {
+                    "phase": "RolledBack",
+                    "message": "the build did not come up within 15m0s",
+                },
+            }
+        ]
+    }
+    _fake_client(monkeypatch, body, seen)
+    answer = _client().get("/api/v1/admin/apps/updates", headers=_person)
+    assert answer.status_code == 200
+    assert answer.json() == body
+    assert (seen["method"], seen["url"]) == ("GET", f"{_base}/updates")
+    assert seen["auth"] == "Bearer person-token"
+
+
+def test_an_update_goes_to_the_directors_action_for_that_app(monkeypatch):
+    seen: dict = {}
+    body = {"status": "retried", "commit": "abc"}
+    _fake_client(monkeypatch, body, seen, status=202)
+    answer = _client().post("/api/v1/admin/apps/wiki/update", headers=_person)
+    assert answer.status_code == 202
+    assert answer.json() == body
+    assert (seen["method"], seen["url"]) == ("POST", f"{_base}/apps/wiki/actions/update")
+    assert seen["auth"] == "Bearer person-token"
+
+
+def test_the_directors_refusal_of_an_update_comes_back_as_it_is(monkeypatch):
+    seen: dict = {}
+    _fake_client(
+        monkeypatch, {"error": "wiki moves to newer builds in latest mode"}, seen, status=403
+    )
+    answer = _client().post("/api/v1/admin/apps/wiki/update", headers=_person)
+    assert answer.status_code == 403
+    assert "latest mode" in answer.json()["error"]
+
+
+def test_an_update_of_no_valid_name_never_reaches_the_director(monkeypatch):
+    seen: dict = {}
+    _fake_client(monkeypatch, {}, seen)
+    answer = _client().post("/api/v1/admin/apps/..%2Fx/update", headers=_person)
+    assert answer.status_code in (400, 404)
+    assert "url" not in seen
