@@ -312,7 +312,7 @@ export function TenantsSection() {
                 <td>{tenant.apps.length === 0 ? "—" : tenant.apps.join(", ")}</td>
                 <td>
                   <span className="admin-console__actions">
-                    {tenant.purging ? null : (
+                    {tenant.purging || tenant.canSetPolicy === false ? null : (
                       <button
                         type="button"
                         className="admin-console__btn admin-console__btn--quiet"
