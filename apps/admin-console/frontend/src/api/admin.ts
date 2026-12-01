@@ -1416,3 +1416,55 @@ export function approveSignUp(address: string, tenant?: string) {
 export function refuseSignUp(address: string, tenant?: string) {
   return postAction<{ address: string; approved: boolean }>("/admin/sign-ups/refuse", { address }, tenant);
 }
+
+// A sign-up workspace's options (gentian-os Tenant spec.signUp). The
+// director reads both halves to the workspace's administrators; they write
+// only their own: how the workspace receives the people who sign up.
+
+/** A text per language: {"en": "...", "de": "..."}. */
+export type SignUpTexts = Record<string, string>;
+
+export type SignUpMail = { subject?: SignUpTexts | null; body?: SignUpTexts | null };
+
+export type SignUpConsent = { id: string; version: string; text: SignUpTexts };
+
+export type SignUpAdmission = "open" | "capped" | "approval";
+
+/** The workspace's own half, as it is written back. */
+export type SignUpOptions = {
+  admission: SignUpAdmission;
+  seats: number;
+  approval: { notify: string[] } | null;
+  texts: {
+    queued?: SignUpTexts | null;
+    seatReady?: SignUpMail | null;
+    pending?: SignUpTexts | null;
+    toApprover?: SignUpMail | null;
+    approved?: SignUpMail | null;
+  } | null;
+  consents: SignUpConsent[];
+  /** The nightly removal: null when accounts are not removed. */
+  expiry: { at?: string } | null;
+  passwordByLink: boolean;
+  home: string;
+};
+
+/** Both halves, as the director answers them. */
+export type SignUpSettings = SignUpOptions & {
+  tenant: string;
+  /** The cluster's half: whether anybody may make an account, and what it holds. */
+  enabled: boolean;
+  positions: string[];
+  notify: { component: string } | null;
+};
+
+export function fetchSignUpSettings(tenant?: string) {
+  return apiFetch<SignUpSettings>(`/admin/sign-up${tenantQuery(tenant)}`);
+}
+
+export function updateSignUpOptions(body: SignUpOptions, tenant?: string) {
+  return apiFetch<{ status: string; commit?: string }>(`/admin/sign-up${tenantQuery(tenant)}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
