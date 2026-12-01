@@ -723,9 +723,13 @@ export function deleteBackup(name: string, tenant?: string, opts?: { force?: boo
   );
 }
 
-/** An export is finished when it can no longer change on its own. */
-export function backupIsTerminal(backup: Backup): boolean {
-  return backup.phase === "Ready" || backup.phase === "Failed";
+/**
+ * An export is finished when it can no longer change on its own. Skipped is
+ * one that was never taken, of a workspace that was hibernated: finished too,
+ * and no failure.
+ */
+export function backupIsTerminal(backup: Pick<Backup, "phase">): boolean {
+  return backup.phase === "Ready" || backup.phase === "Failed" || backup.phase === "Skipped";
 }
 
 /** What the vault holds for this workspace. Never the key itself: the public
