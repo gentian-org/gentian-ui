@@ -34,15 +34,23 @@ function exportName(): string {
   return `export-${stamp}`;
 }
 
-/** The phase color: an export is fine, working, or broken — nothing in between. */
-function phaseBadgeClass(phase: string): string {
+/** The phase color: an export is fine, broken, not taken, or working. */
+export function phaseBadgeClass(phase: string): string {
   if (phase === "Ready") {
     return "admin-console__badge admin-console__badge--ok";
   }
   if (phase === "Failed") {
     return "admin-console__badge admin-console__badge--danger";
   }
+  if (phase === "Skipped") {
+    return "admin-console__badge admin-console__badge--warn";
+  }
   return "admin-console__badge admin-console__badge--info";
+}
+
+/** Whether a backup's message is shown: it says why one failed or was not taken. */
+export function showsMessage(backup: { phase: string; message?: string }): boolean {
+  return (backup.phase === "Failed" || backup.phase === "Skipped") && Boolean(backup.message);
 }
 
 export function ExportSection({ tenant }: ExportSectionProps) {
@@ -247,7 +255,7 @@ export function ExportSection({ tenant }: ExportSectionProps) {
                     {backup.phase || t("backup.pending")}
                   </span>
                 </div>
-                {backup.phase === "Failed" && backup.message && (
+                {showsMessage(backup) && (
                   <p className="admin-console__card-desc">{backup.message}</p>
                 )}
               </div>
