@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   apiFetch,
@@ -10,6 +10,7 @@ import {
 import { useAuth } from "@/auth/AuthProvider";
 import { localisedLabel } from "@/lib/locale";
 import { getAccessToken, isEdgeSession } from "@/auth/oidc";
+import { recallShell, rememberShell } from "@/lib/shellMemory";
 
 /** The usher's tiles, in the shape the desktop renders. */
 function kernelConsoleApps(data: ClusterTilesResponse | undefined, language: string): ShellApp[] {
@@ -51,6 +52,9 @@ export function useShellApps() {
   // The labels follow the language chosen in the settings, and change with it.
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage || i18n.language;
+  // The last list this tab drew, shown until the answers arrive
+  // (lib/shellMemory.js).
+  const [kept] = useState(() => recallShell(window.sessionStorage));
 
   const {
     data: me,
@@ -58,6 +62,7 @@ export function useShellApps() {
     isFetching,
     isFetched,
     isError,
+    isPlaceholderData: meKept,
     refetch,
   } = useQuery({
     queryKey: ["me"],
@@ -66,6 +71,7 @@ export function useShellApps() {
     staleTime: 0,
     refetchOnMount: "always",
     retry: 1,
+    placeholderData: kept.me ?? undefined,
   });
 
   // The tiles this person may open here, from the usher. Asked separately
@@ -78,6 +84,7 @@ export function useShellApps() {
   const {
     data: clusterTiles,
     isError: tilesFailed,
+    isPlaceholderData: tilesKept,
     refetch: refetchTiles,
   } = useQuery({
     queryKey: ["cluster-tiles"],
@@ -85,7 +92,15 @@ export function useShellApps() {
     enabled: sessionReady && hasToken,
     staleTime: 60_000,
     retry: false,
+    placeholderData: kept.tiles ?? undefined,
   });
+
+  useEffect(() => {
+    if (me && !meKept) rememberShell(window.sessionStorage, "me", me);
+  }, [me, meKept]);
+  useEffect(() => {
+    if (clusterTiles && !tilesKept) rememberShell(window.sessionStorage, "tiles", clusterTiles);
+  }, [clusterTiles, tilesKept]);
 
   const apps = useMemo(() => {
     const list = [...shellAppsFromMe(me), ...kernelConsoleApps(clusterTiles, language)];
@@ -146,6 +161,8 @@ export function useShellApps() {
     // leave `apps` empty, and rendering them the same way turns any backend or
     // edge fault into a silent, plausible-looking empty desktop.
     loadFailed: isError || tilesFailed,
+    // The list drawn is the one this tab kept, not yet this load's answer.
+    isKept: meKept || tilesKept,
     reload: () => {
       void refetch();
       void refetchTiles();

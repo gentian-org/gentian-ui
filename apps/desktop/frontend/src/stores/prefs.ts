@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { fetchPrefs, savePrefs } from "@/api/prefs";
+import type { PrefsResponse } from "@/api/client";
 import { applyStoredLanguage } from "@/lib/i18n";
+import { PREFS_FRESH_MS, queryClient } from "@/lib/queryClient";
 
 export type DesktopTile = {
   id: string;
@@ -49,7 +51,12 @@ export const usePrefsStore = create<PrefsState>((set, get) => ({
   loadPrefs: async () => {
     set({ isLoading: true });
     try {
-      const prefs = await fetchPrefs();
+      // The same question the background asks on the same load: asked once.
+      const prefs = await queryClient.fetchQuery({
+        queryKey: ["prefs"],
+        queryFn: fetchPrefs,
+        staleTime: PREFS_FRESH_MS,
+      });
       const custom = prefs.customPrefs || {};
       set({ customPrefs: custom, tenantLanguage: prefs.tenantLanguage ?? undefined });
       // The language, in the order that makes each source mean what it says:
@@ -74,6 +81,9 @@ export const usePrefsStore = create<PrefsState>((set, get) => ({
   updateCustomPrefs: async (updater) => {
     const nextPrefs = updater(get().customPrefs);
     set({ customPrefs: nextPrefs });
+    queryClient.setQueryData<PrefsResponse>(["prefs"], (prev) =>
+      prev ? { ...prev, customPrefs: nextPrefs } : prev,
+    );
     try {
       await savePrefs(nextPrefs);
     } catch (err) {

@@ -7,6 +7,7 @@ than 1 MiB), and which picture a tile shows (the person's, else the tenant's
 for the app's main tile, else the profile's own).
 """
 
+import asyncio
 import base64
 import struct
 import zlib
@@ -19,6 +20,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from fastapi.testclient import TestClient
 
 from app.api.routes import cluster, tiles
+from app.api.routes import tiles as tiles_route
 from gentian_app_runtime import auth as runtime_auth
 
 from app.core import auth
@@ -96,7 +98,8 @@ def usher(monkeypatch):
              "description": "", "icon": "data:image/svg+xml;base64," + base64.b64encode(SVG).decode()},
             {"name": "headlamp", "displayName": "Headlamp", "url": "https://h",
              "description": "", "icon": "kube"},
-        ]
+        ],
+        "asked": 0,
     }
 
     class FakeClient:
@@ -111,13 +114,16 @@ def usher(monkeypatch):
 
         async def get(self, url, headers=None):
             assert url == f"http://usher.test:8080/v1/tenants/{TENANT}/tiles"
+            state["asked"] += 1
             return httpx.Response(
                 200, json={"tenant": TENANT, "tiles": state["tiles"]},
                 request=httpx.Request("GET", url),
             )
 
     monkeypatch.setattr(httpx, "AsyncClient", FakeClient)
-    return state
+    tiles_route._catalogs.clear()
+    yield state
+    tiles_route._catalogs.clear()
 
 
 @pytest.fixture
@@ -433,3 +439,72 @@ def test_the_tile_list_names_this_apis_address_for_a_tenants_picture(client):
     # The other tiles are the usher's answer as it came.
     assert icons[f"{TENANT}/nextcloud/collabora"].startswith("data:image/png;base64,")
     assert icons["headlamp"] == "kube"
+
+
+# ── what a browser is sent again ────────────────────────────────────────────
+
+
+def test_a_picture_the_browser_holds_is_answered_304(client):
+    put_tenant(client, body=PNG)
+    tile = "/api/v1/tiles/kernel-acme/nextcloud/web?v=t1"
+    first = client.get(tile, headers=BEARER)
+    etag = first.headers["etag"]
+    assert first.status_code == 200 and etag.startswith('"')
+
+    again = client.get(tile, headers={**BEARER, "If-None-Match": etag})
+    assert again.status_code == 304
+    assert again.content == b""
+    assert again.headers["etag"] == etag
+    assert again.headers["cache-control"] == "private, max-age=86400"
+
+    # Another picture is another tag, and is sent.
+    put_tenant(client, body=png(64))
+    changed = client.get(tile, headers={**BEARER, "If-None-Match": etag})
+    assert changed.status_code == 200
+    assert changed.headers["etag"] != etag
+
+
+def test_the_usher_is_asked_once_for_many_pictures(client, usher):
+    for tile in ("nextcloud/web", "nextcloud/collabora", "legacy/web"):
+        client.get(f"/api/v1/tiles/kernel-acme/{tile}", headers=BEARER)
+    client.get("/api/v1/tiles/kernel-headlamp", headers=BEARER)
+    assert usher["asked"] == 1
+
+
+def test_another_token_is_asked_for_itself(client, usher):
+    client.get("/api/v1/tiles/kernel-headlamp", headers=BEARER)
+    client.get("/api/v1/tiles/kernel-headlamp", headers={"Authorization": "Bearer another"})
+    assert usher["asked"] == 2
+
+
+@pytest.mark.anyio
+async def test_pictures_asked_together_share_one_question(monkeypatch):
+    tiles_route._catalogs.clear()
+    asked = []
+
+    async def slow(token, settings):
+        asked.append(token)
+        await asyncio.sleep(0.01)
+        return [{"name": "headlamp"}]
+
+    monkeypatch.setattr(tiles_route, "_ask_usher", slow)
+    answers = await asyncio.gather(*(tiles_route._catalog("t", _settings()) for _ in range(20)))
+    assert asked == ["t"]
+    assert all(answer == [{"name": "headlamp"}] for answer in answers)
+    tiles_route._catalogs.clear()
+
+
+@pytest.mark.anyio
+async def test_a_failed_answer_is_asked_again(monkeypatch):
+    tiles_route._catalogs.clear()
+    asked = []
+
+    async def failing(token, settings):
+        asked.append(token)
+        return None
+
+    monkeypatch.setattr(tiles_route, "_ask_usher", failing)
+    assert await tiles_route._catalog("t", _settings()) is None
+    assert await tiles_route._catalog("t", _settings()) is None
+    assert asked == ["t", "t"]
+    tiles_route._catalogs.clear()

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { fetchPrefs, fetchBackgroundBlob } from "@/api/prefs";
 import { getAccessToken, isEdgeSession } from "@/auth/oidc";
 import { DEFAULT_SHELL_BACKGROUND } from "@/lib/background";
+import { PREFS_FRESH_MS } from "@/lib/queryClient";
 import {
   DEFAULT_BACKGROUND,
   chosenBackground,
@@ -26,6 +27,8 @@ export function useShellBackgroundUrl(): string | null {
   const prefsQuery = useQuery({
     queryKey: ["prefs"],
     queryFn: fetchPrefs,
+    // Fetched once with the preferences store's question on the same load.
+    staleTime: PREFS_FRESH_MS,
   });
 
   const choice = chosenBackground(prefsQuery.data, remembered, prefsQuery.isError);

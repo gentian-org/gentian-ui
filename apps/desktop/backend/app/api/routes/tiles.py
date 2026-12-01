@@ -22,14 +22,18 @@ tenant as the director answers it: the relation an install is asked for, so
 whoever may put an app on the tenant may give it its picture, and nobody else.
 """
 
+import asyncio
 import base64
 import binascii
+import hashlib
 import re
+import time
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response, status
 from fastapi.responses import RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from starlette.concurrency import run_in_threadpool
 
 from app.core.auth import get_current_user, get_signed_in_user
 from app.core.config import Settings, get_settings
@@ -76,13 +80,24 @@ VERSIONED_MAX_AGE = 86400
 UNVERSIONED_MAX_AGE = 300
 
 
-def _picture(picture: Picture, versioned: bool = False) -> Response:
+def _etag(picture: Picture) -> str:
+    return '"' + hashlib.sha256(picture.data).hexdigest()[:32] + '"'
+
+
+def _picture(picture: Picture, request: Request, versioned: bool = False) -> Response:
+    """The picture, or 304 when the browser holds these bytes already: a
+    browser that revalidates a picture it kept is not sent it again."""
     max_age = VERSIONED_MAX_AGE if versioned else UNVERSIONED_MAX_AGE
-    return Response(
-        content=picture.data,
-        media_type=picture.mime,
-        headers={"Cache-Control": f"private, max-age={max_age}", "X-Content-Type-Options": "nosniff"},
-    )
+    etag = _etag(picture)
+    headers = {
+        "Cache-Control": f"private, max-age={max_age}",
+        "ETag": etag,
+        "X-Content-Type-Options": "nosniff",
+    }
+    held = request.headers.get("if-none-match", "")
+    if etag in (tag.strip().removeprefix("W/") for tag in held.split(",")) or held.strip() == "*":
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    return Response(content=picture.data, media_type=picture.mime, headers=headers)
 
 
 def _sub(user: dict) -> str:
@@ -182,11 +197,16 @@ async def delete_person_tile(
 # ── which one a tile shows ──────────────────────────────────────────────────
 
 
-async def _catalog(token: str | None, settings: Settings) -> list[dict] | None:
-    """The tiles the usher answers this person for this desktop's tenant, or
-    None when it cannot be asked or does not answer."""
-    if not settings.usher_url or not settings.gentian_tenant or not token:
-        return None
+# The usher's answer, kept briefly per token. A desktop load asks for every
+# tile's picture at once, and each picture whose tenant or profile picture
+# depends on the catalog would otherwise ask the usher for the whole of it.
+# Kept per token, so nobody is answered with what another person may open.
+CATALOG_TTL = 30.0
+_CATALOGS_MAX = 1024
+_catalogs: dict[str, tuple[float, asyncio.Future]] = {}
+
+
+async def _ask_usher(token: str, settings: Settings) -> list[dict] | None:
     url = f"{settings.usher_url.rstrip('/')}/v1/tenants/{settings.gentian_tenant}/tiles"
     try:
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
@@ -200,6 +220,33 @@ async def _catalog(token: str | None, settings: Settings) -> list[dict] | None:
     except (ValueError, AttributeError):
         return None
     return [t for t in tiles if isinstance(t, dict)] if isinstance(tiles, list) else None
+
+
+async def _catalog(token: str | None, settings: Settings) -> list[dict] | None:
+    """The tiles the usher answers this person for this desktop's tenant, or
+    None when it cannot be asked or does not answer. Requests that arrive
+    together share one question; a failed answer is not kept."""
+    if not settings.usher_url or not settings.gentian_tenant or not token:
+        return None
+    key = hashlib.sha256(token.encode()).hexdigest()
+    now = time.monotonic()
+    kept = _catalogs.get(key)
+    if kept is not None and kept[0] > now:
+        if kept[1].done():
+            return kept[1].result()
+        if kept[1].get_loop() is asyncio.get_running_loop():
+            return await asyncio.shield(kept[1])
+    if len(_catalogs) >= _CATALOGS_MAX:
+        for stale in [k for k, (until, _) in _catalogs.items() if until <= now]:
+            del _catalogs[stale]
+        if len(_catalogs) >= _CATALOGS_MAX:
+            _catalogs.clear()
+    answer: asyncio.Future = asyncio.ensure_future(_ask_usher(token, settings))
+    _catalogs[key] = (now + CATALOG_TTL, answer)
+    tiles = await asyncio.shield(answer)
+    if tiles is None and _catalogs.get(key, (0, None))[1] is answer:
+        del _catalogs[key]
+    return tiles
 
 
 def _names(tiles: list[dict]) -> list[str]:
@@ -225,8 +272,19 @@ def _profile_picture(tile_id: str, tiles: list[dict] | None) -> Picture | str | 
     return icon if re.fullmatch(_GLYPH, icon) else None
 
 
+def _stored_picture(tenant: str, sub: str, tile_id: str) -> tuple[Picture | None, str | None]:
+    """The person's picture for the tile, else the tenant's for its app, and
+    that app. Blocking database reads, run off the event loop."""
+    picture = tile_store.person_tile(tenant, sub, tile_id)
+    if picture is not None:
+        return picture, None
+    app = tile_store.app_of(tile_id, tenant)
+    return (tile_store.tenant_tile(tenant, app), app) if app is not None else (None, None)
+
+
 @router.get("/tiles/{tile_id:path}")
 async def get_tile(
+    request: Request,
     tile_id: str = TileId,
     v: str | None = None,
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
@@ -242,22 +300,20 @@ async def get_tile(
     tenant = resolve_user_context(user, settings)
     token = credentials.credentials if credentials else None
     tiles: list[dict] | None = None
-    picture = tile_store.person_tile(tenant, _sub(user), tile_id)
-    if picture is None and (app := tile_store.app_of(tile_id, tenant)) is not None:
-        picture = tile_store.tenant_tile(tenant, app)
-        # Off an app's main entry the tenant's picture is shown only where
-        # the app has none, which the catalog says.
-        if picture is not None and not tile_store.is_main_entry(tile_id):
-            tiles = await _catalog(token, settings)
-            if tiles is None or tile_store.pictured_app_of(tile_id, tenant, _names(tiles)) != app:
-                picture = None
+    picture, app = await run_in_threadpool(_stored_picture, tenant, _sub(user), tile_id)
+    # Off an app's main entry the tenant's picture is shown only where the
+    # app has none, which the catalog says.
+    if picture is not None and app is not None and not tile_store.is_main_entry(tile_id):
+        tiles = await _catalog(token, settings)
+        if tiles is None or tile_store.pictured_app_of(tile_id, tenant, _names(tiles)) != app:
+            picture = None
     if picture is not None:
-        return _picture(picture, versioned=bool(v))
+        return _picture(picture, request, versioned=bool(v))
     if tiles is None:
         tiles = await _catalog(token, settings)
     default = _profile_picture(tile_id, tiles)
     if isinstance(default, Picture):
-        return _picture(default)
+        return _picture(default, request)
     if isinstance(default, str):
         return RedirectResponse(f"/tiles/{default}.png", status_code=307)
     raise HTTPException(status_code=404, detail="This tile has no picture")
