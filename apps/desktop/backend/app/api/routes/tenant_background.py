@@ -52,7 +52,7 @@ def _require_right(user: dict, settings: Settings) -> None:
         return
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
-        detail="Setting the tenant's background requires the right to change the tenant's settings",
+        detail="Setting the workspace's background requires the right to change the workspace's settings",
     )
 
 
@@ -80,7 +80,7 @@ def get_background(
     anybody signed in to this tenant."""
     stored = get_tenant_background(resolve_user_context(user, settings))
     if stored is None:
-        raise HTTPException(status_code=404, detail="The tenant has no background of its own")
+        raise HTTPException(status_code=404, detail="The workspace has no background of its own")
     data, mime = stored
     return background_response(request, v, data, mime)
 

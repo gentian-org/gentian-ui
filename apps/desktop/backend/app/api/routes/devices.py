@@ -36,7 +36,7 @@ def _tenant(settings: Settings) -> str:
     name = getattr(settings, "gentian_tenant", None)
     if not name:
         raise HTTPException(
-            status_code=503, detail="This desktop does not know which tenant it belongs to."
+            status_code=503, detail="This desktop does not know which workspace it belongs to."
         )
     return name
 
