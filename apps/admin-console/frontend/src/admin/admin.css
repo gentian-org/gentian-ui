@@ -734,6 +734,17 @@
   margin-bottom: 0.35rem;
 }
 
+/* A count of days beside the words that ask for it. */
+.admin-console__days {
+  width: 5rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--gtn-border-strong);
+  border-radius: var(--gtn-r1);
+  font: inherit;
+  color: var(--gtn-ink-1);
+  background: var(--gtn-paper-3);
+}
+
 .admin-console__field label,
 .admin-console__field > span {
   display: block;

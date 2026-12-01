@@ -15,6 +15,7 @@ import {
 import { AdminActivationPanel } from "./AdminActivationPanel";
 import { SignInFields, TenantSignInPanel } from "./TenantSignInPanel";
 import { RetireTenantDialog, type RetireMode } from "./RetireTenantDialog";
+import { WakeTenantPanel } from "./WakeTenantPanel";
 import "./admin.css";
 import { Trans, useTranslation } from "react-i18next";
 
@@ -42,9 +43,6 @@ function regionName(language: string, code: string): string | null {
   }
 }
 
-/** How long a tenant can be woken for, in days; 0 is until it is put to sleep. */
-const WAKE_DAYS = [1, 3, 7, 14, 0];
-
 export function TenantsSection() {
   const { t, i18n } = useTranslation();
 
@@ -69,6 +67,8 @@ export function TenantsSection() {
   // A workspace that was created while its sign-in could not be written:
   // said, with the way to write it again.
   const [signInNotSet, setSignInNotSet] = useState<{ tenant: string; source: string; reason: string } | null>(null);
+  // The hibernated workspace being woken.
+  const [waking, setWaking] = useState<string | null>(null);
   // The workspace whose sign-ins are open for change.
   const [signInOf, setSignInOf] = useState<string | null>(null);
   // The administrator account being handed over: right after creating a
@@ -164,11 +164,13 @@ export function TenantsSection() {
     },
   });
 
-  // Sleep and wake are one commit each; `days` set wakes, 0 for good.
+  // Hibernating and waking are one commit each; a wake with `days` lets
+  // the workspace hibernate again by itself after them.
   const sleepMutation = useMutation({
-    mutationFn: ({ tenant, days }: { tenant: string; days?: number }) =>
-      days === undefined ? hibernateClusterTenant(tenant) : wakeClusterTenant(tenant, days || undefined),
+    mutationFn: ({ tenant, wake, days }: { tenant: string; wake?: boolean; days?: number }) =>
+      wake ? wakeClusterTenant(tenant, days) : hibernateClusterTenant(tenant),
     onSuccess: (result) => {
+      setWaking(null);
       setLastCommit(result.commit ?? null);
       void invalidate();
     },
@@ -216,7 +218,7 @@ export function TenantsSection() {
       ) : null}
       {sleepMutation.isError ? (
         <p className="admin-console__error">
-          {(sleepMutation.error as Error).message || t("tenants.couldNotChangeSleep")}
+          {(sleepMutation.error as Error).message || t("tenants.couldNotHibernateOrWake")}
         </p>
       ) : null}
       {createMutation.isError ? (
@@ -225,6 +227,18 @@ export function TenantsSection() {
         </p>
       ) : null}
 
+      {waking ? (
+        <WakeTenantPanel
+          key={waking}
+          tenant={waking}
+          pending={sleepMutation.isPending}
+          onWake={(days) => {
+            setLastCommit(null);
+            sleepMutation.mutate({ tenant: waking, wake: true, days });
+          }}
+          onClose={() => setWaking(null)}
+        />
+      ) : null}
       {signInNotSet ? (
         <p className="admin-console__error">
           {t("tenants.signInNotSet", signInNotSet)}{" "}
@@ -293,8 +307,8 @@ export function TenantsSection() {
                   ) : null}
                   {tenant.asleep ? (
                     <div>
-                      <span className="admin-console__badge admin-console__badge--info" title={t("tenants.asleepHint")}>
-                        {t("tenants.asleep")}</span>
+                      <span className="admin-console__badge admin-console__badge--info" title={t("tenants.hibernatedHint")}>
+                        {t("tenants.hibernated")}</span>
                     </div>
                   ) : tenant.awakeUntil ? (
                     <div>
@@ -354,36 +368,31 @@ export function TenantsSection() {
                     {tenant.protected || tenant.purging ? null : (
                       <>
                         {tenant.asleep || tenant.awakeUntil ? (
-                          <select
-                            aria-label={t("tenants.wakeTenant", { tenant: tenant.name })}
-                            value=""
+                          <button
+                            type="button"
+                            className="admin-console__btn admin-console__btn--quiet"
+                            title={t("tenants.wakeHint")}
                             disabled={sleepMutation.isPending}
-                            onChange={(event) => {
-                              if (event.target.value === "") return;
-                              setLastCommit(null);
-                              sleepMutation.mutate({ tenant: tenant.name, days: Number(event.target.value) });
+                            onClick={() => {
+                              sleepMutation.reset();
+                              setWaking(tenant.name);
                             }}
                           >
-                            <option value="">{t("tenants.wake")}</option>
-                            {WAKE_DAYS.map((days) => (
-                              <option key={days} value={days}>
-                                {days === 0 ? t("tenants.wakeForGood") : t("tenants.wakeForDays", { count: days })}
-                              </option>
-                            ))}
-                          </select>
+                            {t("tenants.wake")}
+                          </button>
                         ) : null}
                         {tenant.asleep ? null : (
                           <button
                             type="button"
                             className="admin-console__btn admin-console__btn--quiet"
-                            title={t("tenants.putToSleepHint")}
+                            title={t("tenants.hibernateHint")}
                             disabled={sleepMutation.isPending}
                             onClick={() => {
                               setLastCommit(null);
                               sleepMutation.mutate({ tenant: tenant.name });
                             }}
                           >
-                            {t("tenants.putToSleep")}
+                            {t("tenants.hibernate")}
                           </button>
                         )}
                       </>
