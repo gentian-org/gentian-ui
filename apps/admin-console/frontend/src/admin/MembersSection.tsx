@@ -27,6 +27,7 @@ import { toggleDraft, withDraft, withoutKey, type MembershipDraft } from "./memb
 import { Checklist, type ChecklistItem } from "./Checklist";
 import { allPositions, roleLabel } from "./positionLabels";
 import { PersonRoleMatrix } from "./AccessSection";
+import { PlatformAccessNotice } from "./PlatformAccessNotice";
 import { useMatrixRows } from "./RoleMatrix";
 import "./admin.css";
 import { formatDate } from "@/lib/format";
@@ -38,7 +39,7 @@ import { formatDate } from "@/lib/format";
  * write is an action rather than a commit, because people do not belong in an
  * append-only history.
  */
-export function MembersSection() {
+export function MembersSection({ onOpenSecurity }: { onOpenSecurity?: () => void } = {}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
@@ -97,6 +98,8 @@ export function MembersSection() {
           />
         </div>
       </header>
+
+      <PlatformAccessNotice onOpenSecurity={onOpenSecurity} />
 
       <div className="admin-console__cards">
         <InviteCard

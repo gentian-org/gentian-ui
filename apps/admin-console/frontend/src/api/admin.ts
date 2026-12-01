@@ -1240,8 +1240,24 @@ export function fetchAppStates() {
 // --- The platform's administrators entering the tenant (iam.md 1.1c) --------
 
 /** Whether the platform's administrators may sign in to the tenant as its administrators. */
+/**
+ * Whether the platform's administrators may sign in to a workspace as its
+ * administrators and, while they may, who turned that on. `setAtCreation`
+ * says it was the cluster's administrator, when creating the workspace: a
+ * choice the workspace's own administrators did not make. An older director
+ * answers with the switch alone.
+ */
+export type PlatformAccess = {
+  tenant: string;
+  adminsEnter: boolean;
+  setBy?: string;
+  /** RFC 3339. */
+  setAt?: string;
+  setAtCreation?: boolean;
+};
+
 export function fetchPlatformAccess(tenant?: string) {
-  return apiFetch<{ tenant: string; adminsEnter: boolean }>(`/admin/platform-access${tenantQuery(tenant)}`);
+  return apiFetch<PlatformAccess>(`/admin/platform-access${tenantQuery(tenant)}`);
 }
 
 /** The tenant's own switch: a commit to its manifest. */

@@ -735,7 +735,15 @@
     "theTenant": "Dem Arbeitsbereich selbst",
     "role": "Rolle",
     "giveRole": "Rolle geben",
-    "secondFactorRequired": "Diese Person verwaltet nun den Arbeitsbereich und wird bei der nächsten Anmeldung aufgefordert, einen zweiten Faktor einzurichten."
+    "secondFactorRequired": "Diese Person verwaltet nun den Arbeitsbereich und wird bei der nächsten Anmeldung aufgefordert, einen zweiten Faktor einzurichten.",
+    "adminsEnterTitle": "Administratoren der Plattform dürfen diesen Arbeitsbereich betreten.",
+    "adminsEnterAtCreationBy": "{{who}} hat das beim Erstellen des Arbeitsbereichs eingeschaltet, am {{when}}.",
+    "adminsEnterAtCreation": "Der Administrator der Plattform hat das beim Erstellen des Arbeitsbereichs eingeschaltet.",
+    "adminsEnterBy": "{{who}} hat das eingeschaltet, am {{when}}.",
+    "adminsEnterOn": "Es ist unter Sicherheit eingeschaltet.",
+    "adminsEnterMeans": "Sie melden sich mit ihrem eigenen Konto an und kommen als Administratoren dieses Arbeitsbereichs an. Sie können es jederzeit ausschalten.",
+    "adminsEnterOpenSecurity": "Sicherheit öffnen",
+    "adminsEnterDismiss": "Ausblenden"
   },
   "checklist": {
     "filter": "Filtern",

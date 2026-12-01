@@ -293,7 +293,7 @@ export function AdminConsole({ embedded = false }: AdminConsoleProps) {
           ) : current === "tenantSettings" ? (
             <TenantSettingsSection tenant={tenant} />
           ) : current === "members" ? (
-            <MembersSection />
+            <MembersSection onOpenSecurity={() => setTab("security")} />
           ) : current === "positions" ? (
             <PositionsSection />
           ) : current === "access" ? (
