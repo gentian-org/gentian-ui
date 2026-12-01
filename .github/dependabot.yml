@@ -33,7 +33,9 @@ updates:
       npm-minor-patch:
         update-types: ["minor", "patch"]
 
-  # Base images, pinned by digest in every Dockerfile.
+  # Base images, pinned by digest in every Dockerfile. Python stays on
+  # 3.12, the version the backends' locked dependencies have wheels for;
+  # its digest still moves.
   - package-ecosystem: docker
     directories:
       - /apps/admin-console/backend
@@ -43,6 +45,9 @@ updates:
       - /apps/desktop/frontend
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       base-images:
         patterns: ["*"]
