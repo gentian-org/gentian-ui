@@ -383,6 +383,66 @@ def test_purging_a_tenant_is_the_directors_purge_action(monkeypatch):
     assert seen["json"] == {"keepBundles": True}
 
 
+def test_sign_in_from_another_tenant_is_the_directors(monkeypatch):
+    seen: dict = {}
+    _fake_client(
+        monkeypatch,
+        lambda m, url: httpx.Response(
+            200 if m == "GET" else 202,
+            json={"tenant": "acme", "signInFrom": [], "signInTo": []}
+            if m == "GET"
+            else {"status": "updated", "commit": "abc"},
+            request=httpx.Request(m, url),
+        ),
+        seen,
+    )
+    client = TestClient(_app(_settings()))
+    headers = {"Authorization": "Bearer person-token"}
+
+    r = client.get("/api/v1/cluster/tenants/acme/sign-in", headers=headers)
+    assert r.status_code == 200
+    assert seen["method"] == "GET"
+    assert seen["url"].endswith("/v1/clusters/demo/tenants/acme/sign-in")
+
+    r = client.put(
+        "/api/v1/cluster/tenants/acme/sign-in/team",
+        json={"positions": ["all-apps", 7], "smuggled": True},
+        headers=headers,
+    )
+    assert r.status_code == 202
+    assert seen["method"] == "PUT"
+    assert seen["url"].endswith("/v1/clusters/demo/tenants/acme/sign-in/team")
+    assert seen["json"] == {"positions": ["all-apps"]}
+
+    r = client.delete("/api/v1/cluster/tenants/acme/sign-in/team", headers=headers)
+    assert r.status_code == 202
+    assert seen["method"] == "DELETE"
+    assert seen["url"].endswith("/v1/clusters/demo/tenants/acme/sign-in/team")
+    assert seen["json"] is None
+
+
+def test_a_tenant_is_created_open_to_the_platforms_administrators(monkeypatch):
+    seen: dict = {}
+    _fake_client(
+        monkeypatch,
+        lambda m, url: httpx.Response(
+            202,
+            json={"status": "created", "commit": "abc", "adminsEnter": True},
+            request=httpx.Request(m, url),
+        ),
+        seen,
+    )
+    client = TestClient(_app(_settings()))
+    r = client.post(
+        "/api/v1/cluster/tenants",
+        json={"name": "acme", "platformAccess": {"adminsEnter": True}},
+        headers={"Authorization": "Bearer person-token"},
+    )
+    assert r.status_code == 202
+    assert seen["url"].endswith("/v1/clusters/demo/tenants")
+    assert seen["json"] == {"name": "acme", "platformAccess": {"adminsEnter": True}}
+
+
 def test_sleep_and_wake_are_the_directors_actions(monkeypatch):
     seen: dict = {}
     _fake_client(

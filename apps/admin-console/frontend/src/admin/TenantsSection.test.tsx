@@ -61,4 +61,29 @@ describe("TenantsSection", () => {
       expect(row(html, name)).not.toContain("Wake…");
     }
   });
+
+  it("offers, when creating a workspace, to let platform administrators enter and another workspace's people sign in", () => {
+    const html = render([
+      { name: "team", apps: [], protected: false },
+      { name: "gone", apps: [], protected: false, purging: true },
+    ]);
+    const form = html.slice(html.indexOf("<form"));
+    expect(form).toContain("Platform administrators may enter this workspace");
+    expect(form).toContain("People of another workspace may sign in");
+    expect(form).toContain('<option value="team">team</option>');
+    // A workspace being purged is no source, and nothing is given until one is chosen.
+    expect(form).not.toContain('<option value="gone">');
+    expect(form).not.toContain("What they are given");
+  });
+
+  it("opens a workspace's sign-ins from its row, but not the platform's nor one being purged", () => {
+    const html = render([
+      { name: "acme", apps: [], protected: false },
+      { name: "platform", apps: [], protected: true },
+      { name: "gone", apps: [], protected: false, purging: true },
+    ]);
+    expect(row(html, "acme")).toContain("Sign-in…");
+    expect(row(html, "platform")).not.toContain("Sign-in…");
+    expect(row(html, "gone")).not.toContain("Sign-in…");
+  });
 });
