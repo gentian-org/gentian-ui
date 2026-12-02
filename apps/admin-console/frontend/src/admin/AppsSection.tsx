@@ -4,12 +4,16 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { Trans, useTranslation } from "react-i18next";
 import {
+  clearAppGrant,
   fetchAdminContext,
   fetchAppStates,
   fetchIntegrationsOverview,
   fetchPositions,
+  updateAppGrant,
   type AdminContext,
   type AppState,
+  type AwaitedIntegration,
+  type EffectiveAccessRow,
 } from "@/api/admin";
 import {
   approvePrivilege,
@@ -32,6 +36,7 @@ import { AppPublicAddresses } from "./AppPublicAddresses";
 import { PositionChecklist, choosablePositions } from "./PositionChecklist";
 import { RoleHolders } from "./RoleHolders";
 import { AppUpdatePart } from "./AppUpdate";
+import { withContract, withoutContract, type Written } from "./grants";
 import "./admin.css";
 import { formatDateTime } from "@/lib/format";
 
@@ -75,6 +80,23 @@ export function joinApps(declaredApps: DeclaredApp[], states: AppState[]): AppRo
     byProfile.set(state.profile, { ...(row ?? { profile: state.profile }), state });
   }
   return [...byProfile.values()].sort((a, b) => a.profile.localeCompare(b.profile));
+}
+
+/**
+ * The integrations an app waits to be granted.
+ *
+ * The cluster's own word where it gives one (awaitingIntegrations in the
+ * app's state). An operator older than that field says nothing, and an app
+ * that waits for nothing carries no list either, so without one the
+ * integrations overview is read the same way: a binding the app consumes
+ * that asks for more than its grant permits.
+ */
+export function awaitedIntegrations(row: AppRow, access: EffectiveAccessRow[] | undefined): AwaitedIntegration[] {
+  if (row.state?.awaitingIntegrations) return row.state.awaitingIntegrations;
+  const names = new Set([row.profile, row.state?.name].filter(Boolean) as string[]);
+  return (access ?? [])
+    .filter((entry) => names.has(entry.consumer) && entry.ungranted.length > 0)
+    .map((entry) => ({ contract: entry.contract, provider: entry.provider, ungranted: entry.ungranted }));
 }
 
 /** What the director answered to the last write on this screen. */
@@ -145,6 +167,15 @@ export function AppsSection({
     refetchInterval: APPS_REFRESH_MS,
   });
 
+  // What each app consumes and may not yet: read beside the states, for an
+  // operator that does not name it in an app's state. Its failure is not
+  // this list's to report; the Details say it where the integrations are.
+  const overviewQuery = useQuery({
+    queryKey: ["admin", "integrations", tenant],
+    queryFn: () => fetchIntegrationsOverview(tenant),
+  });
+  const access = overviewQuery.data?.effectiveAccess;
+
   const rows = useMemo(
     () => joinApps(declaredQuery.data?.apps ?? [], statesQuery.data?.apps ?? []),
     [declaredQuery.data, statesQuery.data],
@@ -202,7 +233,8 @@ export function AppsSection({
                 <tr key={row.profile}>
                   <td className="admin-console__mono">{row.profile}</td>
                   <td>
-                    <Standing row={row} declaredKnown={declaredKnown} statesKnown={statesKnown} />
+                    <Standing row={row} declaredKnown={declaredKnown} statesKnown={statesKnown} />{" "}
+                    <AwaitingBadge awaited={awaitedIntegrations(row, access)} />
                   </td>
                   <td>
                     <button
@@ -257,6 +289,24 @@ export function AppsSection({
  * screen's own reading of the join, and each is only said when the half it
  * depends on was actually answered.
  */
+/**
+ * Said beside an app's standing when an integration of it waits for
+ * approval: the app is ready, and this is why it may not do what it was
+ * installed for.
+ */
+function AwaitingBadge({ awaited }: { awaited: AwaitedIntegration[] }) {
+  const { t } = useTranslation();
+  if (awaited.length === 0) return null;
+  return (
+    <span
+      className="admin-console__badge admin-console__badge--warn"
+      title={awaited.map((a) => `${a.contract} (${a.provider})`).join(", ")}
+    >
+      {t("apps.integrationWaits", { count: awaited.length })}
+    </span>
+  );
+}
+
 function Standing({
   row,
   declaredKnown,
@@ -353,7 +403,7 @@ function AppDetails({
           </button>
         </div>
         {outcome ? <OutcomeNotice outcome={outcome} /> : null}
-        <StatePart row={row} declaredKnown={declaredKnown} statesKnown={statesKnown} />
+        <StatePart row={row} tenant={tenant} declaredKnown={declaredKnown} statesKnown={statesKnown} />
         <AccessPart row={row} tenant={tenant} onOutcome={onOutcome} />
         <IntegrationsPart row={row} tenant={tenant} onOpenIntegrations={onOpenIntegrations} />
         <PrivilegesPart row={row} />
@@ -406,17 +456,24 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
  * every condition -- because "why is it not running" is answered there and
  * nowhere else.
  */
-function StatePart({
+export function StatePart({
   row,
+  tenant,
   declaredKnown,
   statesKnown,
 }: {
   row: AppRow;
+  tenant: string;
   declaredKnown: boolean;
   statesKnown: boolean;
 }) {
   const { t } = useTranslation();
   const { declared, state } = row;
+  const overviewQuery = useQuery({
+    queryKey: ["admin", "integrations", tenant],
+    queryFn: () => fetchIntegrationsOverview(tenant),
+  });
+  const awaited = awaitedIntegrations(row, overviewQuery.data?.effectiveAccess);
   const addons = declared?.addons ?? [];
   const pins = new Map((declared?.addonPins ?? []).map((pin) => [pin.name, pin]));
   const conditions = state?.conditions ?? [];
@@ -435,6 +492,15 @@ function StatePart({
               {state.failure && state.failure !== state.message ? (
                 <div className="admin-console__mono">{state.failure}</div>
               ) : null}
+              {awaited.map((a) => (
+                <div key={`${a.contract}-${a.provider}`} className="admin-console__warning" role="status">
+                  <Trans
+                    i18nKey="apps.integrationWaiting"
+                    values={{ contract: a.contract, provider: a.provider }}
+                    components={mono}
+                  />
+                </div>
+              ))}
             </>
           ) : statesKnown ? (
             t("apps.noComponent")
@@ -654,9 +720,18 @@ function AddonAccess({ addon }: { addon: string }) {
 /**
  * Integrations: what this app consumes from other apps and what it offers
  * them, read from the same answer the Integrations screen shows, narrowed to
- * this app. What an app may consume is changed there, not here.
+ * this app.
+ *
+ * What the app consumes is approved and withdrawn here, where the app is
+ * looked at, as on the Integrations screen: one write of the app's whole
+ * grant through the director, built so that one contract's change leaves
+ * the others as they were. The director asks again on every write, whatever
+ * buttons this draws, and its refusal is shown as it came. The operator
+ * opens the way once the cluster has applied the commit, so a row moves only
+ * then. What the app offers to another app is that app's grant, and is
+ * changed in that app's Details.
  */
-function IntegrationsPart({
+export function IntegrationsPart({
   row,
   tenant,
   onOpenIntegrations,
@@ -666,16 +741,82 @@ function IntegrationsPart({
   onOpenIntegrations: () => void;
 }) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const contextQuery = useQuery({
+    queryKey: ["admin", "context"],
+    queryFn: () => fetchAdminContext(),
+  });
+  const canGrant = contextQuery.data?.canGrant === true;
+  // What a person unticked of what a binding asks for, by row. Everything
+  // asked for is offered ticked: the request is what the profile declares.
+  const [withheld, setWithheld] = useState<Record<string, string[]>>({});
+  // The row last written and what was written to it: until the cluster has
+  // applied the commit the row stays as it was, and its button waits.
+  const [done, setDone] = useState<{ key: string; granted: boolean } | null>(null);
+  const [failed, setFailed] = useState<{ key: string; message: string } | null>(null);
+  const [written, setWritten] = useState<Written>({});
   const overviewQuery = useQuery({
     queryKey: ["admin", "integrations", tenant],
     queryFn: () => fetchIntegrationsOverview(tenant),
+    // While a commit waits for the cluster, asked again until the row moved.
+    refetchInterval: done ? 3000 : false,
   });
+  const grants = overviewQuery.data?.grants ?? [];
   // An app is named by its profile and, on the cluster, by its component;
   // the two are usually the same word and either may appear in a binding.
   const names = new Set([row.profile, row.state?.name].filter(Boolean) as string[]);
   const mine = (overviewQuery.data?.effectiveAccess ?? []).filter(
     (entry) => names.has(entry.consumer) || names.has(entry.provider),
   );
+  const keyOf = (entry: EffectiveAccessRow) => `${entry.consumer}/${entry.provider}/${entry.contract}`;
+  const isGranted = (entry: EffectiveAccessRow) => entry.grantedCapabilities.length > 0;
+
+  // The cluster has applied the last write once the row it was made on
+  // shows it: granted after an approval, not granted after a withdrawal.
+  useEffect(() => {
+    if (!done) return;
+    const entry = mine.find((e) => keyOf(e) === done.key);
+    if (!entry || isGranted(entry) === done.granted) {
+      setDone(null);
+      void queryClient.invalidateQueries({ queryKey: ["admin", "apps", "status"] });
+    }
+  });
+
+  const write = useMutation({
+    mutationFn: async ({ entry, granted }: { entry: EffectiveAccessRow; granted: string[] | null }) => {
+      const body = granted
+        ? withContract(grants, written, entry.consumer, entry.contract, granted)
+        : withoutContract(grants, written, entry.consumer, entry.contract);
+      if (body) {
+        await updateAppGrant(entry.consumer, body, tenant);
+      } else {
+        await clearAppGrant(entry.consumer, tenant);
+      }
+      return body;
+    },
+    onMutate: () => {
+      setDone(null);
+      setFailed(null);
+    },
+    onSuccess: (body, { entry, granted }) => {
+      setWritten((before) => ({ ...before, [entry.consumer]: body }));
+      setDone({ key: keyOf(entry), granted: granted !== null });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "integrations", tenant] });
+    },
+    onError: (err, { entry }) =>
+      setFailed({ key: keyOf(entry), message: (err instanceof ApiError && err.detail) || messageOf(err) }),
+  });
+
+  const chosen = (entry: EffectiveAccessRow) =>
+    entry.bindingCapabilities.filter((cap) => !(withheld[keyOf(entry)] ?? []).includes(cap));
+  const toggle = (entry: EffectiveAccessRow, cap: string) => {
+    const key = keyOf(entry);
+    const now = withheld[key] ?? [];
+    setWithheld({ ...withheld, [key]: now.includes(cap) ? now.filter((c) => c !== cap) : [...now, cap] });
+  };
+  const applying = (entry: EffectiveAccessRow) => done?.key === keyOf(entry);
+  const consumed = mine.filter((entry) => names.has(entry.consumer));
+  const waitsForSomebodyElse = !canGrant && consumed.some((entry) => !isGranted(entry) || entry.ungranted.length > 0);
 
   return (
     <div className="admin-console__subsection">
@@ -687,38 +828,104 @@ function IntegrationsPart({
       ) : mine.length === 0 ? (
         <p className="admin-console__hint">{t("apps.integrationsNone")}</p>
       ) : (
-        <div className="admin-console__table-wrap">
-          <table className="admin-console__table">
-            <thead>
-              <tr>
-                <th>{t("apps.contract")}</th>
-                <th>{t("apps.direction")}</th>
-                <th>{t("apps.bound")}</th>
-                <th>{t("apps.granted")}</th>
-                <th>{t("apps.grantPhase")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {mine.map((entry) => (
-                <tr key={`${entry.consumer}-${entry.provider}-${entry.contract}`}>
-                  <td>
-                    <code>{entry.contract}</code>
-                  </td>
-                  <td>
-                    {names.has(entry.consumer) ? (
-                      <Trans i18nKey="apps.consumesFrom" values={{ app: entry.provider }} components={mono} />
-                    ) : (
-                      <Trans i18nKey="apps.offersTo" values={{ app: entry.consumer }} components={mono} />
-                    )}
-                  </td>
-                  <td className="admin-console__mono">{entry.bindingCapabilities.join(", ") || "—"}</td>
-                  <td className="admin-console__mono">{entry.grantedCapabilities.join(", ") || "—"}</td>
-                  <td className="admin-console__mono">{entry.grantPhase || "—"}</td>
+        <>
+          {waitsForSomebodyElse ? <p className="admin-console__hint">{t("apps.integrationNotYours")}</p> : null}
+          <div className="admin-console__table-wrap">
+            <table className="admin-console__table">
+              <thead>
+                <tr>
+                  <th>{t("apps.contract")}</th>
+                  <th>{t("apps.direction")}</th>
+                  <th>{t("apps.granted")}</th>
+                  <th />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {mine.map((entry) => {
+                  const consumes = names.has(entry.consumer);
+                  const granted = isGranted(entry);
+                  return (
+                    <tr key={keyOf(entry)}>
+                      <td>
+                        <code>{entry.contract}</code>
+                      </td>
+                      <td>
+                        {consumes ? (
+                          <Trans i18nKey="apps.consumesFrom" values={{ app: entry.provider }} components={mono} />
+                        ) : (
+                          <Trans i18nKey="apps.offersTo" values={{ app: entry.consumer }} components={mono} />
+                        )}
+                      </td>
+                      <td>
+                        {granted ? (
+                          <>
+                            <code>{entry.grantedCapabilities.join(", ")}</code>
+                            {entry.ungranted.length > 0 ? (
+                              <div className="admin-console__hint">
+                                {t("apps.integrationNotGranted", { capabilities: entry.ungranted.join(", ") })}
+                              </div>
+                            ) : null}
+                          </>
+                        ) : (
+                          <>
+                            <span className="admin-console__badge admin-console__badge--warn">
+                              {t("apps.integrationAwaitsApproval")}
+                            </span>
+                            {consumes && canGrant ? (
+                              entry.bindingCapabilities.map((cap) => (
+                                <label key={cap} style={{ display: "block", whiteSpace: "nowrap" }}>
+                                  <input
+                                    type="checkbox"
+                                    checked={chosen(entry).includes(cap)}
+                                    disabled={write.isPending || applying(entry)}
+                                    onChange={() => toggle(entry, cap)}
+                                  />{" "}
+                                  <code>{cap}</code>
+                                </label>
+                              ))
+                            ) : (
+                              <div className="admin-console__mono">{entry.bindingCapabilities.join(", ") || "—"}</div>
+                            )}
+                          </>
+                        )}
+                        {failed?.key === keyOf(entry) ? (
+                          <div className="admin-console__error">
+                            {t("apps.integrationRefused", { reason: failed.message })}
+                          </div>
+                        ) : applying(entry) ? (
+                          <div className="admin-console__hint">{t("apps.integrationCommitted")}</div>
+                        ) : null}
+                      </td>
+                      <td style={{ textAlign: "right" }}>
+                        {!consumes || !canGrant ? null : granted ? (
+                          <button
+                            type="button"
+                            className={`admin-console__btn${applying(entry) ? " admin-console__btn--waiting" : ""}`}
+                            disabled={write.isPending || applying(entry)}
+                            onClick={() => write.mutate({ entry, granted: null })}
+                          >
+                            {applying(entry) ? t("apps.integrationApplying") : t("apps.integrationWithdraw")}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className={`admin-console__btn admin-console__btn--primary${
+                              applying(entry) ? " admin-console__btn--waiting" : ""
+                            }`}
+                            disabled={write.isPending || applying(entry) || chosen(entry).length === 0}
+                            onClick={() => write.mutate({ entry, granted: chosen(entry) })}
+                          >
+                            {applying(entry) ? t("apps.integrationApplying") : t("apps.integrationApprove")}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
       <div className="admin-console__actions">
         <button type="button" className="admin-console__btn admin-console__btn--quiet" onClick={onOpenIntegrations}>

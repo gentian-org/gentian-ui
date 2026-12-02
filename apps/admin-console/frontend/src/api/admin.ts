@@ -1184,6 +1184,9 @@ export type PendingPrivilegeApproval = {
 };
 
 /** One of the tenant's components as the cluster holds it. */
+/** One contract an app waits to be granted: what is asked for and not permitted. */
+export type AwaitedIntegration = { contract: string; provider: string; ungranted: string[] };
+
 export type AppState = {
   profile: string;
   name: string;
@@ -1201,6 +1204,13 @@ export type AppState = {
   pendingPrivilegeApprovals?: PendingPrivilegeApproval[];
   /** The component's own conditions, as the operator reports them. */
   conditions?: { type: string; status: string; reason?: string; message?: string }[];
+  /**
+   * The contracts the app is bound to a provider of and may not consume yet,
+   * or not all of: each waits for somebody who may grant. The app is ready
+   * all the same. Left out where nothing waits, and absent from an operator
+   * older than this field.
+   */
+  awaitingIntegrations?: AwaitedIntegration[];
   /**
    * Who put the component in the tenant, from the operator's
    * `gentianos.io/component-origin` label: `default` for one the platform
