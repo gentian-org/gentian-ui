@@ -24,7 +24,7 @@ function snapToGrid(x: number, y: number) {
 }
 
 export function DesktopPage() {
-  const { me, apps, loadFailed, reload } = useShellApps();
+  const { me, apps, loadFailed, reload, isKept } = useShellApps();
   const backgroundUrl = useShellBackgroundUrl();
 
   const activeAppId = useAppsStore((s) => s.activeAppId);
@@ -72,6 +72,9 @@ export function DesktopPage() {
   // Sign-in is a real Keycloak redirect now and visits id.<kernel-domain> before
   // the user reaches the desktop, so the cookie exists by construction.
   useEffect(() => {
+    // Not from the list this tab kept: an app opened in the background is
+    // one the person has now.
+    if (isKept) return;
     for (const app of apps) {
       if (!app.preopen || !app.launchUrl) continue;
       if (windows.some((w) => w.appId === app.id)) continue;
@@ -85,7 +88,7 @@ export function DesktopPage() {
         state: "minimized",
       });
     }
-  }, [apps, windows, openWindow]);
+  }, [apps, isKept, windows, openWindow]);
 
   // A page in one of the windows asks for another of the person's apps in a
   // window of its own (src/lib/openApp.js says which messages are taken).

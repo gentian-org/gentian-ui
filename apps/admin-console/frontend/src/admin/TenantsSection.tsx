@@ -8,10 +8,15 @@ import {
   purgeClusterTenant,
   requestAdminInvitation,
   retireClusterTenant,
+  setTenantSignIn,
+  SIGN_IN_POSITIONS,
   wakeClusterTenant,
 } from "@/api/cluster";
 import { AdminActivationPanel } from "./AdminActivationPanel";
+import { TenantDetailsDialog } from "./TenantDetailsDialog";
+import { SignInFields, TenantSignInPanel } from "./TenantSignInPanel";
 import { RetireTenantDialog, type RetireMode } from "./RetireTenantDialog";
+import { WakeTenantPanel } from "./WakeTenantPanel";
 import "./admin.css";
 import { Trans, useTranslation } from "react-i18next";
 
@@ -39,9 +44,6 @@ function regionName(language: string, code: string): string | null {
   }
 }
 
-/** How long a tenant can be woken for, in days; 0 is until it is put to sleep. */
-const WAKE_DAYS = [1, 3, 7, 14, 0];
-
 export function TenantsSection() {
   const { t, i18n } = useTranslation();
 
@@ -56,6 +58,20 @@ export function TenantsSection() {
   // ISO 3166-1 alpha-2, or empty for none.
   const [country, setCountry] = useState("");
   const [recoveryEmail, setRecoveryEmail] = useState("");
+  // The platform's administrators may enter the new workspace as its
+  // administrators: theirs to say at creation only, off unless ticked.
+  const [adminsEnter, setAdminsEnter] = useState(false);
+  // The workspace whose people may sign in to the new one, and what they
+  // are given there; empty for nobody.
+  const [signInSource, setSignInSource] = useState("");
+  const [signInPosition, setSignInPosition] = useState<string>(SIGN_IN_POSITIONS[0]);
+  // A workspace that was created while its sign-in could not be written:
+  // said, with the way to write it again.
+  const [signInNotSet, setSignInNotSet] = useState<{ tenant: string; source: string; reason: string } | null>(null);
+  // The hibernated workspace being woken.
+  const [waking, setWaking] = useState<string | null>(null);
+  // The workspace whose sign-ins are open for change.
+  const [signInOf, setSignInOf] = useState<string | null>(null);
   // The administrator account being handed over: right after creating a
   // tenant (waiting out its provisioning), or for an existing one on request.
   // `invited` is a tenant whose invitation the registrar has taken: it is
@@ -83,6 +99,8 @@ export function TenantsSection() {
   // asking: its activation is not offered a second time in its row.
   const [waitingFor, setWaitingFor] = useState<string | null>(null);
   const [lastCommit, setLastCommit] = useState<string | null>(null);
+  // The workspace whose details are open.
+  const [detailsOf, setDetailsOf] = useState<string | null>(null);
   // Retiring or purging asks in a dialog, behind the tenant's name typed out.
   const [confirming, setConfirming] = useState<string | null>(null);
 
@@ -92,7 +110,19 @@ export function TenantsSection() {
     mutationFn: async () => {
       const tenant = name.trim();
       const email = recoveryEmail.trim();
-      const result = await createClusterTenant(tenant, displayName.trim(), requireMFA, country.trim());
+      const result = await createClusterTenant(tenant, displayName.trim(), requireMFA, country.trim(), adminsEnter);
+      // The sign-in from another workspace is a second commit, of both
+      // workspaces' line. One that fails leaves a workspace that exists:
+      // it is said, and written again from the workspace's row.
+      let signInFailed: string | undefined;
+      const source = signInSource;
+      if (source) {
+        try {
+          await setTenantSignIn(tenant, source, [signInPosition]);
+        } catch (err) {
+          signInFailed = (err as Error).message || t("tenants.signInCouldNotChange");
+        }
+      }
       // The tenant is committed. With an address, the invitation is handed to
       // the registrar now: it keeps the request and mails the invitation when
       // the tenant is ready, whether or not this page is still open. Without
@@ -109,9 +139,13 @@ export function TenantsSection() {
           notKept = (err as Error).message || t("tenants.couldNotCreate");
         }
       }
-      return { result, tenant, email, invited, notKept };
+      return { result, tenant, email, invited, notKept, source, signInFailed };
     },
-    onSuccess: ({ result, tenant, email, invited, notKept }) => {
+    onSuccess: ({ result, tenant, email, invited, notKept, source, signInFailed }) => {
+      setSignInNotSet(signInFailed ? { tenant, source, reason: signInFailed } : null);
+      setAdminsEnter(false);
+      setSignInSource("");
+      setSignInPosition(SIGN_IN_POSITIONS[0]);
       setActivating({ tenant, email, auto: !invited, invited, notKept });
       void invalidateInvitations();
       setName("");
@@ -133,11 +167,13 @@ export function TenantsSection() {
     },
   });
 
-  // Sleep and wake are one commit each; `days` set wakes, 0 for good.
+  // Hibernating and waking are one commit each; a wake with `days` lets
+  // the workspace hibernate again by itself after them.
   const sleepMutation = useMutation({
-    mutationFn: ({ tenant, days }: { tenant: string; days?: number }) =>
-      days === undefined ? hibernateClusterTenant(tenant) : wakeClusterTenant(tenant, days || undefined),
+    mutationFn: ({ tenant, wake, days }: { tenant: string; wake?: boolean; days?: number }) =>
+      wake ? wakeClusterTenant(tenant, days) : hibernateClusterTenant(tenant),
     onSuccess: (result) => {
+      setWaking(null);
       setLastCommit(result.commit ?? null);
       void invalidate();
     },
@@ -185,13 +221,53 @@ export function TenantsSection() {
       ) : null}
       {sleepMutation.isError ? (
         <p className="admin-console__error">
-          {(sleepMutation.error as Error).message || t("tenants.couldNotChangeSleep")}
+          {(sleepMutation.error as Error).message || t("tenants.couldNotHibernateOrWake")}
         </p>
       ) : null}
       {createMutation.isError ? (
         <p className="admin-console__error">
           {(createMutation.error as Error).message || t("tenants.couldNotCreate")}
         </p>
+      ) : null}
+
+      {waking ? (
+        <WakeTenantPanel
+          key={waking}
+          tenant={waking}
+          pending={sleepMutation.isPending}
+          onWake={(days) => {
+            setLastCommit(null);
+            sleepMutation.mutate({ tenant: waking, wake: true, days });
+          }}
+          onClose={() => setWaking(null)}
+        />
+      ) : null}
+      {signInNotSet ? (
+        <p className="admin-console__error">
+          {t("tenants.signInNotSet", signInNotSet)}{" "}
+          <button
+            type="button"
+            className="admin-console__btn admin-console__btn--quiet"
+            onClick={() => {
+              setSignInOf(signInNotSet.tenant);
+              setSignInNotSet(null);
+            }}
+          >
+            {t("tenants.signInManage")}
+          </button>
+        </p>
+      ) : null}
+      {signInOf ? (
+        <TenantSignInPanel
+          key={signInOf}
+          tenant={signInOf}
+          candidates={tenants.filter((tenant) => !tenant.purging).map((tenant) => tenant.name)}
+          onCommitted={(result) => {
+            setLastCommit(result.commit ?? null);
+            void invalidate();
+          }}
+          onClose={() => setSignInOf(null)}
+        />
       ) : null}
 
       {activating && (
@@ -234,8 +310,8 @@ export function TenantsSection() {
                   ) : null}
                   {tenant.asleep ? (
                     <div>
-                      <span className="admin-console__badge admin-console__badge--info" title={t("tenants.asleepHint")}>
-                        {t("tenants.asleep")}</span>
+                      <span className="admin-console__badge admin-console__badge--info" title={t("tenants.hibernatedHint")}>
+                        {t("tenants.hibernated")}</span>
                     </div>
                   ) : tenant.awakeUntil ? (
                     <div>
@@ -250,6 +326,16 @@ export function TenantsSection() {
                 <td>{tenant.apps.length === 0 ? "—" : tenant.apps.join(", ")}</td>
                 <td>
                   <span className="admin-console__actions">
+                    {tenant.purging || tenant.canSetPolicy === false ? null : (
+                      <button
+                        type="button"
+                        className="admin-console__btn admin-console__btn--quiet"
+                        title={t("tenants.detailsHint")}
+                        onClick={() => setDetailsOf(tenant.name)}
+                      >
+                        {t("tenants.details")}
+                      </button>
+                    )}
                     {tenant.purging ? null : invitationPending.has(tenant.name) ? (
                       <span
                         className="admin-console__badge admin-console__badge--info"
@@ -283,38 +369,43 @@ export function TenantsSection() {
                       </a>
                     ) : null}
                     {tenant.protected || tenant.purging ? null : (
+                      <button
+                        type="button"
+                        className="admin-console__btn admin-console__btn--quiet"
+                        title={t("tenants.signInManageHint")}
+                        onClick={() => setSignInOf(tenant.name)}
+                      >
+                        {t("tenants.signInManage")}
+                      </button>
+                    )}
+                    {tenant.protected || tenant.purging ? null : (
                       <>
                         {tenant.asleep || tenant.awakeUntil ? (
-                          <select
-                            aria-label={t("tenants.wakeTenant", { tenant: tenant.name })}
-                            value=""
+                          <button
+                            type="button"
+                            className="admin-console__btn admin-console__btn--quiet"
+                            title={t("tenants.wakeHint")}
                             disabled={sleepMutation.isPending}
-                            onChange={(event) => {
-                              if (event.target.value === "") return;
-                              setLastCommit(null);
-                              sleepMutation.mutate({ tenant: tenant.name, days: Number(event.target.value) });
+                            onClick={() => {
+                              sleepMutation.reset();
+                              setWaking(tenant.name);
                             }}
                           >
-                            <option value="">{t("tenants.wake")}</option>
-                            {WAKE_DAYS.map((days) => (
-                              <option key={days} value={days}>
-                                {days === 0 ? t("tenants.wakeForGood") : t("tenants.wakeForDays", { count: days })}
-                              </option>
-                            ))}
-                          </select>
+                            {t("tenants.wake")}
+                          </button>
                         ) : null}
                         {tenant.asleep ? null : (
                           <button
                             type="button"
                             className="admin-console__btn admin-console__btn--quiet"
-                            title={t("tenants.putToSleepHint")}
+                            title={t("tenants.hibernateHint")}
                             disabled={sleepMutation.isPending}
                             onClick={() => {
                               setLastCommit(null);
                               sleepMutation.mutate({ tenant: tenant.name });
                             }}
                           >
-                            {t("tenants.putToSleep")}
+                            {t("tenants.hibernate")}
                           </button>
                         )}
                       </>
@@ -349,6 +440,15 @@ export function TenantsSection() {
           </tbody>
         </table>
       </div>
+
+      {detailsOf ? (
+        <TenantDetailsDialog
+          key={detailsOf}
+          tenant={detailsOf}
+          onSaved={() => void invalidate()}
+          onClose={() => setDetailsOf(null)}
+        />
+      ) : null}
 
       {confirming ? (
         <RetireTenantDialog
@@ -437,6 +537,21 @@ export function TenantsSection() {
             <input type="checkbox" checked={requireMFA} onChange={(e) => setRequireMFA(e.target.checked)} />
             <span>{t("tenants.requireMFA")}</span>
           </label>
+          <div className="admin-console__field">
+            <label className="admin-console__checkbox">
+              <input type="checkbox" checked={adminsEnter} onChange={(e) => setAdminsEnter(e.target.checked)} />
+              <span>{t("tenants.adminsEnterOption")}</span>
+            </label>
+            <p className="admin-console__hint">{t("tenants.adminsEnterOptionHint")}</p>
+          </div>
+          <SignInFields
+            idPrefix="tenant-sign-in"
+            candidates={tenants.filter((tenant) => !tenant.purging).map((tenant) => tenant.name)}
+            source={signInSource}
+            position={signInPosition}
+            onSource={setSignInSource}
+            onPosition={setSignInPosition}
+          />
           <div className="admin-console__form-footer">
             <button
               type="submit"

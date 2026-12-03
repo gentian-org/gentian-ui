@@ -1,6 +1,8 @@
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import "@/lib/i18n";
 import type { Assignment } from "@/api/admin";
-import { directRoles, invitable, type PositionChoice } from "./MembersSection";
+import { directRoles, invitable, InvitationLink, type PositionChoice } from "./MembersSection";
 
 describe("invitable", () => {
   // The registrar gives every invited person the position User, so the
@@ -32,5 +34,19 @@ describe("directRoles", () => {
     ];
     expect(directRoles(assignments)).toEqual([{ role: "admin" }, { app: "shop-sales", role: "configurator" }]);
     expect(directRoles([{ position: "user" }])).toEqual([]);
+  });
+});
+
+describe("InvitationLink", () => {
+  // On a cluster without mail the invitation is the link: shown with a copy
+  // button, and who it is for.
+  it("shows the link to hand over, for whom, and that it works once", () => {
+    const html = renderToString(
+      <InvitationLink login="eve@acme.example" link="https://id.example/link?key=abc" expiresAt={1767225600} />,
+    );
+    expect(html).toContain('value="https://id.example/link?key=abc"');
+    expect(html).toContain("eve@acme.example");
+    expect(html).toContain("Copy");
+    expect(html).toContain("works once");
   });
 });

@@ -17,6 +17,7 @@ import {
   requireTotp,
   sendPasswordReset,
   setAssignment,
+  showInvitationLink,
   updatePerson,
   type Assignment,
   type MailboxChoice,
@@ -27,9 +28,11 @@ import { toggleDraft, withDraft, withoutKey, type MembershipDraft } from "./memb
 import { Checklist, type ChecklistItem } from "./Checklist";
 import { allPositions, roleLabel } from "./positionLabels";
 import { PersonRoleMatrix } from "./AccessSection";
+import { PlatformAccessNotice } from "./PlatformAccessNotice";
+import { SignUpsCards } from "./SignUps";
 import { useMatrixRows } from "./RoleMatrix";
 import "./admin.css";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 /**
  * The tenant's members, managed through the director.
@@ -38,7 +41,7 @@ import { formatDate } from "@/lib/format";
  * write is an action rather than a commit, because people do not belong in an
  * append-only history.
  */
-export function MembersSection() {
+export function MembersSection({ onOpenSecurity }: { onOpenSecurity?: () => void } = {}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
@@ -98,6 +101,8 @@ export function MembersSection() {
         </div>
       </header>
 
+      <PlatformAccessNotice onOpenSecurity={onOpenSecurity} />
+
       <div className="admin-console__cards">
         <InviteCard
           positions={positions}
@@ -105,6 +110,8 @@ export function MembersSection() {
           templatesOffered={settingsQuery.data?.templates ?? false}
           onInvited={refresh}
         />
+
+        <SignUpsCards />
 
         <div className="admin-console__card">
           <div className="admin-console__card-main">
@@ -363,7 +370,14 @@ function InviteCard({
         </label>
 
         {invite.isError && <p className="admin-console__error">{String(invite.error)}</p>}
-        {invite.data && !invite.data.mailed && (
+        {invite.data && !invite.data.mailed && invite.data.link && (
+          <InvitationLink
+            login={invite.data.person.username}
+            link={invite.data.link}
+            expiresAt={invite.data.expiresAt}
+          />
+        )}
+        {invite.data && !invite.data.mailed && !invite.data.link && (
           <p className="admin-console__error">
             {t("members.createdNotMailed", { login: invite.data.person.username })} {invite.data.warning}
           </p>
@@ -604,6 +618,7 @@ function MemberEditor({
     mutationFn: () => sendPasswordReset(person.id),
     onSuccess: () => after(t("members.resetSent", { email: p.email })),
   });
+  const invitation = useMutation({ mutationFn: () => showInvitationLink(person.id) });
   const totpOn = useMutation({
     mutationFn: () => requireTotp(person.id, true),
     onSuccess: () => after(t("members.totpMailed", { email: p.email })),
@@ -621,7 +636,7 @@ function MemberEditor({
       onChanged();
     },
   });
-  const failure = [save, reset, totpOn, totpOff, remove].find((m) => m.isError)?.error;
+  const failure = [save, reset, invitation, totpOn, totpOff, remove].find((m) => m.isError)?.error;
 
   if (detail.isLoading) {
     return <p className="admin-console__hint">{t("members.reading")}</p>;
@@ -704,6 +719,16 @@ function MemberEditor({
             >
               {t("members.sendReset")}
             </button>
+            {p.pending && (
+              <button
+                className="admin-console__btn"
+                type="button"
+                disabled={invitation.isPending}
+                onClick={() => invitation.mutate()}
+              >
+                {t("members.showInvitationLink")}
+              </button>
+            )}
             {!p.totpConfigured && !p.totpRequired && (
               <button
                 className="admin-console__btn"
@@ -729,6 +754,9 @@ function MemberEditor({
           </div>
         </div>
 
+        {invitation.data && (
+          <InvitationLink login={p.username} link={invitation.data.link} expiresAt={invitation.data.expiresAt} />
+        )}
         {notice && <p className="admin-console__success">{notice}</p>}
         {failure && <p className="admin-console__error">{failure instanceof Error ? failure.message : String(failure)}</p>}
 
@@ -983,6 +1011,39 @@ function RemovedMailboxesCard() {
         </table>
         {purge.isError && <p className="admin-console__error">{String(purge.error)}</p>}
       </div>
+    </div>
+  );
+}
+
+/**
+ * An invitation that is handed over rather than mailed: the link, a copy
+ * button, and what the person does with it.
+ */
+export function InvitationLink({ login, link, expiresAt }: { login: string; link: string; expiresAt?: number }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  const expires = expiresAt ? formatDateTime(expiresAt * 1000) : "";
+  return (
+    <div className="admin-console__subsection">
+      <p className="admin-console__card-desc">{t("members.invitationLinkLead", { login })}</p>
+      <div className="admin-console__email-input-wrapper">
+        <input
+          readOnly
+          value={link}
+          aria-label={t("members.invitationLink")}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+        <button
+          className="admin-console__btn"
+          type="button"
+          onClick={() => {
+            void navigator.clipboard?.writeText(link).then(() => setCopied(true));
+          }}
+        >
+          {copied ? t("members.copied") : t("members.copy")}
+        </button>
+      </div>
+      <p className="admin-console__hint">{t("members.invitationLinkHint", { expires, login })}</p>
     </div>
   );
 }

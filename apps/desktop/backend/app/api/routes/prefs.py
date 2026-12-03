@@ -174,7 +174,7 @@ def require_admin(user: dict, settings: Settings) -> None:
         return
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
-        detail="Settings templates require tenant or platform administrator privileges",
+        detail="Settings templates require workspace or platform administrator privileges",
     )
 
 @router.get("/templates")

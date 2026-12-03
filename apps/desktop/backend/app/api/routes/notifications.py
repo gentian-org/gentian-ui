@@ -87,7 +87,7 @@ async def dismiss_notification(
     user_sub = str(user.get("sub") or user.get("preferred_username") or "anonymous")
     tenant = _user_tenant(user, settings)
     if tenant is None:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Tenant context required")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Workspace context required")
     notification = await store.get(notification_id, tenant=tenant)
     if notification is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Notification not found")

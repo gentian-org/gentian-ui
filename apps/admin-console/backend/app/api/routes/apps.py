@@ -264,6 +264,40 @@ async def retained(
     )
 
 
+@router.get("/updates")
+async def updates(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """How each of this tenant's apps stands against the newest build its
+    catalog offers: the build it runs, the mode it moves under, what keeps it
+    where it is, and how its last update ended. The director's report for
+    this one tenant."""
+    return await director.forward(
+        settings, "GET", f"/v1/tenants/{settings.tenant_id}/updates", bearer_of(credentials)
+    )
+
+
+@router.post("/{profile}/update")
+async def update(
+    profile: str,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Ask for one app's update: an update that failed is tried once more, and
+    an app behind its catalog's newest build is moved to it. Whether this
+    person may is the director's to decide; a retry is whoever may install
+    here's, a move to a newer build the app's update mode's."""
+    return await director.forward(
+        settings,
+        "POST",
+        f"/v1/tenants/{settings.tenant_id}/apps/{_name(profile)}/actions/update",
+        bearer_of(credentials),
+    )
+
+
 @router.get("/{profile}/residue")
 async def residue(
     profile: str,

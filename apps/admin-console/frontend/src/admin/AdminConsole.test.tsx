@@ -52,8 +52,8 @@ function activeTab(context: AdminContext, settings?: TenantSettings): string | u
 }
 
 describe("AdminConsole", () => {
-  it("opens on Tenant Settings while a required fact is missing, and on Members once none is", () => {
-    expect(activeTab(base, { ...complete, missing: ["organization.legalName"] })).toBe("Tenant Settings");
+  it("opens on Workspace settings while a required fact is missing, and on Members once none is", () => {
+    expect(activeTab(base, { ...complete, missing: ["organization.legalName"] })).toBe("Workspace settings");
     expect(activeTab(base)).toBe("Members");
   });
 

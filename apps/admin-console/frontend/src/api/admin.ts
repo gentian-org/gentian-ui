@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 import { ApiError, apiFetch } from "@/api/client";
 import { getAccessToken } from "@/auth/oidc";
+import type { UpdateEntry } from "@/api/cluster";
 
 export type AdminContext = {
   tenant: string;
@@ -722,9 +723,13 @@ export function deleteBackup(name: string, tenant?: string, opts?: { force?: boo
   );
 }
 
-/** An export is finished when it can no longer change on its own. */
-export function backupIsTerminal(backup: Backup): boolean {
-  return backup.phase === "Ready" || backup.phase === "Failed";
+/**
+ * An export is finished when it can no longer change on its own. Skipped is
+ * one that was never taken, of a workspace that was hibernated: finished too,
+ * and no failure.
+ */
+export function backupIsTerminal(backup: Pick<Backup, "phase">): boolean {
+  return backup.phase === "Ready" || backup.phase === "Failed" || backup.phase === "Skipped";
 }
 
 /** What the vault holds for this workspace. Never the key itself: the public
@@ -1050,6 +1055,13 @@ export type InviteResult = {
   warning?: string;
   /** Present when a template was asked for. */
   templateApplied?: boolean;
+  /**
+   * The invitation itself, when it could not be mailed: a single-use link
+   * for whoever invited the person to hand over.
+   */
+  link?: string;
+  /** The link's expiry, seconds since the epoch. */
+  expiresAt?: number;
 };
 
 export type Invitation = {
@@ -1133,6 +1145,18 @@ export function sendPasswordReset(person: string, tenant?: string) {
   return postAction<{ mailed: boolean }>("/admin/people/reset-password", { person }, tenant);
 }
 
+/**
+ * A fresh invitation link for somebody who has not set a password yet;
+ * refused (409) once they have.
+ */
+export function showInvitationLink(person: string, tenant?: string) {
+  return postAction<{ person: string; link: string; expiresAt: number }>(
+    "/admin/people/invitation-link",
+    { person },
+    tenant,
+  );
+}
+
 export function requireTotp(person: string, mail: boolean, tenant?: string) {
   return postAction<{ totpRequired: boolean }>("/admin/people/require-totp", { person, mail }, tenant);
 }
@@ -1179,6 +1203,9 @@ export type PendingPrivilegeApproval = {
 };
 
 /** One of the tenant's components as the cluster holds it. */
+/** One contract an app waits to be granted: what is asked for and not permitted. */
+export type AwaitedIntegration = { contract: string; provider: string; ungranted: string[] };
+
 export type AppState = {
   profile: string;
   name: string;
@@ -1196,6 +1223,13 @@ export type AppState = {
   pendingPrivilegeApprovals?: PendingPrivilegeApproval[];
   /** The component's own conditions, as the operator reports them. */
   conditions?: { type: string; status: string; reason?: string; message?: string }[];
+  /**
+   * The contracts the app is bound to a provider of and may not consume yet,
+   * or not all of: each waits for somebody who may grant. The app is ready
+   * all the same. Left out where nothing waits, and absent from an operator
+   * older than this field.
+   */
+  awaitingIntegrations?: AwaitedIntegration[];
   /**
    * Who put the component in the tenant, from the operator's
    * `gentianos.io/component-origin` label: `default` for one the platform
@@ -1237,11 +1271,48 @@ export function fetchAppStates() {
   return apiFetch<{ tenant: string; apps: AppState[] }>("/admin/apps/status");
 }
 
+/**
+ * How each of this tenant's apps stands against the newest build its catalog
+ * offers, and how its last update ended: the director's update report for
+ * this one tenant.
+ */
+export function fetchAppUpdates() {
+  return apiFetch<{ entries: UpdateEntry[] }>("/admin/apps/updates");
+}
+
+/**
+ * Ask for one app's update: an update that failed is tried once more, an app
+ * behind its catalog's newest build is moved to it. The director decides
+ * whether this person may.
+ */
+export function updateApp(profile: string) {
+  return apiFetch<{ status: string; to?: string; commit?: string; message?: string }>(
+    `/admin/apps/${encodeURIComponent(profile)}/update`,
+    { method: "POST" },
+  );
+}
+
 // --- The platform's administrators entering the tenant (iam.md 1.1c) --------
 
 /** Whether the platform's administrators may sign in to the tenant as its administrators. */
+/**
+ * Whether the platform's administrators may sign in to a workspace as its
+ * administrators and, while they may, who turned that on. `setAtCreation`
+ * says it was the cluster's administrator, when creating the workspace: a
+ * choice the workspace's own administrators did not make. An older director
+ * answers with the switch alone.
+ */
+export type PlatformAccess = {
+  tenant: string;
+  adminsEnter: boolean;
+  setBy?: string;
+  /** RFC 3339. */
+  setAt?: string;
+  setAtCreation?: boolean;
+};
+
 export function fetchPlatformAccess(tenant?: string) {
-  return apiFetch<{ tenant: string; adminsEnter: boolean }>(`/admin/platform-access${tenantQuery(tenant)}`);
+  return apiFetch<PlatformAccess>(`/admin/platform-access${tenantQuery(tenant)}`);
 }
 
 /** The tenant's own switch: a commit to its manifest. */
@@ -1335,7 +1406,12 @@ async function workspaceBackgroundRequest(tenant: string | undefined, init: Requ
 /** The image, or null while the workspace has none of its own. */
 export async function fetchWorkspaceBackground(tenant?: string): Promise<Blob | null> {
   const response = await workspaceBackgroundRequest(tenant, { method: "GET" });
-  return response.status === 404 ? null : response.blob();
+  if (response.status === 404) {
+    // A body left unread keeps the request open in the browser.
+    await response.body?.cancel();
+    return null;
+  }
+  return response.blob();
 }
 
 export async function uploadWorkspaceBackground(file: File, tenant?: string): Promise<void> {
@@ -1348,4 +1424,85 @@ export async function uploadWorkspaceBackground(file: File, tenant?: string): Pr
 
 export async function removeWorkspaceBackground(tenant?: string): Promise<void> {
   await workspaceBackgroundRequest(tenant, { method: "DELETE" });
+}
+
+/**
+ * An account that waits to come into the workspace (gentian-os
+ * internal/applifecycle/http_sign_ups.go). `pending` waits for an
+ * administrator's decision; `queued` waits for a seat of a capped workspace,
+ * with its place in line, counted with the seats, and when it gets its seat.
+ */
+export type WaitingSignUp = {
+  address: string;
+  account: string;
+  state: "queued" | "pending";
+  signedUpAt: string;
+  place?: number;
+  seatAt?: string;
+};
+
+export function fetchSignUps(tenant?: string) {
+  return apiFetch<{ signUps: WaitingSignUp[] }>(`/admin/sign-ups${tenantQuery(tenant)}`);
+}
+
+/** Let one pending account in. */
+export function approveSignUp(address: string, tenant?: string) {
+  return postAction<{ address: string; approved: boolean }>("/admin/sign-ups/approve", { address }, tenant);
+}
+
+/** Refuse one waiting account; the account is removed. */
+export function refuseSignUp(address: string, tenant?: string) {
+  return postAction<{ address: string; approved: boolean }>("/admin/sign-ups/refuse", { address }, tenant);
+}
+
+// A sign-up workspace's options (gentian-os Tenant spec.signUp). The
+// director reads both halves to the workspace's administrators; they write
+// only their own: how the workspace receives the people who sign up.
+
+/** A text per language: {"en": "...", "de": "..."}. */
+export type SignUpTexts = Record<string, string>;
+
+export type SignUpMail = { subject?: SignUpTexts | null; body?: SignUpTexts | null };
+
+export type SignUpConsent = { id: string; version: string; text: SignUpTexts };
+
+export type SignUpAdmission = "open" | "capped" | "approval";
+
+/** The workspace's own half, as it is written back. */
+export type SignUpOptions = {
+  admission: SignUpAdmission;
+  seats: number;
+  approval: { notify: string[] } | null;
+  texts: {
+    queued?: SignUpTexts | null;
+    seatReady?: SignUpMail | null;
+    pending?: SignUpTexts | null;
+    toApprover?: SignUpMail | null;
+    approved?: SignUpMail | null;
+  } | null;
+  consents: SignUpConsent[];
+  /** The nightly removal: null when accounts are not removed. */
+  expiry: { at?: string } | null;
+  passwordByLink: boolean;
+  home: string;
+};
+
+/** Both halves, as the director answers them. */
+export type SignUpSettings = SignUpOptions & {
+  tenant: string;
+  /** The cluster's half: whether anybody may make an account, and what it holds. */
+  enabled: boolean;
+  positions: string[];
+  notify: { component: string } | null;
+};
+
+export function fetchSignUpSettings(tenant?: string) {
+  return apiFetch<SignUpSettings>(`/admin/sign-up${tenantQuery(tenant)}`);
+}
+
+export function updateSignUpOptions(body: SignUpOptions, tenant?: string) {
+  return apiFetch<{ status: string; commit?: string }>(`/admin/sign-up${tenantQuery(tenant)}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
 }

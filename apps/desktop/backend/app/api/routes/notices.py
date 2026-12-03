@@ -129,7 +129,7 @@ def _tenant(settings: Settings) -> str:
         return "demo"
     raise HTTPException(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-        detail="This desktop was not told which tenant it serves.",
+        detail="This desktop was not told which workspace it serves.",
     )
 
 

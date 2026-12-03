@@ -19,7 +19,7 @@ api:
   replicaCount: 1
   resources:
     requests:
-      cpu: 100m
+      cpu: 20m
       memory: 128Mi
     limits:
       cpu: 500m
@@ -48,7 +48,7 @@ web:
   port: 8080
   resources:
     requests:
-      cpu: 50m
+      cpu: 10m
       memory: 64Mi
     limits:
       cpu: 200m
@@ -173,6 +173,15 @@ llm:
 # been granted the contract.
 notices:
   key: ""
+
+# Departures: the platform tells the desktop that a person of its realm was
+# removed (POST /platform/v1/departures), and the API deletes that person's
+# rows. The request is signed with a key the operator writes into a Secret
+# of the desktop's namespace; the chart mounts it, optional, so the desktop
+# starts before the Secret is there and reads the key once it is. Without a
+# key the route answers 503.
+departures:
+  secretName: departures-desktop
 
 # The usher: what the desktop asks which tiles a person may open and what
 # they hold on this desktop's tenant. Read-only, on the cluster network,

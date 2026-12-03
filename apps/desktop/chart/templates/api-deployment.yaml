@@ -137,6 +137,12 @@ spec:
                   name: {{ include "gentian-portal.fullname" . }}-notices
                   key: NOTICES_KEY
             {{- end }}
+            {{- /* The key departures are signed with (values.yaml
+                   departures), from the file the Secret is mounted at. */}}
+            {{- if and .Values.departures.secretName (not (hasKey (default dict .Values.api.env) "DEPARTURES_KEY_FILE")) }}
+            - name: DEPARTURES_KEY_FILE
+              value: /var/run/gentian/departures/DEPARTURES_KEY
+            {{- end }}
             {{- if .Values.openfga.apiUrl }}
             - name: OPENFGA_API_URL
               value: {{ .Values.openfga.apiUrl | quote }}
@@ -158,6 +164,11 @@ spec:
             {{- if include "gentian-portal.llmDelivered" . }}
             - name: llm-credentials
               mountPath: /var/run/gentian/llm
+              readOnly: true
+            {{- end }}
+            {{- if .Values.departures.secretName }}
+            - name: departures
+              mountPath: /var/run/gentian/departures
               readOnly: true
             {{- end }}
           livenessProbe:
@@ -187,4 +198,17 @@ spec:
             items:
               - key: {{ .Values.llm.apiKeySecretKey | default "OPENAI_API_KEY" | quote }}
                 path: api-key
+        {{- end }}
+        {{- if .Values.departures.secretName }}
+        {{- /* The key departures are signed with, which the operator writes
+               into this Secret. Optional, so the desktop starts before it is
+               written; a file, so it is read once it is, without a restart. */}}
+        - name: departures
+          secret:
+            secretName: {{ .Values.departures.secretName | quote }}
+            optional: true
+            defaultMode: 0440
+            items:
+              - key: DEPARTURES_KEY
+                path: DEPARTURES_KEY
         {{- end }}

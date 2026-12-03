@@ -24,31 +24,28 @@ function row(html: string, name: string) {
 }
 
 describe("TenantsSection", () => {
-  it("offers sleep to a tenant that is awake, and no wake", () => {
-    const acme = row(render([{ name: "acme", apps: [], protected: false }]), "acme");
-    expect(acme).toContain("Put to sleep");
-    expect(acme).not.toContain("Wake…");
-    expect(acme).not.toContain("asleep</span>");
+  it("offers to hibernate a workspace that is awake, and no wake", () => {
+    const acme = row(render([{ name: "acme", apps: [], protected: false, asleep: false }]), "acme");
+    expect(acme).toContain(">Hibernate<");
+    expect(acme).not.toContain(">Wake<");
+    expect(acme).not.toContain("hibernated</span>");
   });
 
-  it("shows a sleeping tenant as asleep and offers to wake it for days or for good", () => {
+  it("shows a hibernated workspace as such and offers to wake it", () => {
     const acme = row(render([{ name: "acme", apps: [], protected: false, asleep: true }]), "acme");
-    expect(acme).toContain("asleep</span>");
-    expect(acme).toContain("Wake…");
-    expect(acme).toContain("for 1 day");
-    expect(acme).toContain("for 7 days");
-    expect(acme).toContain("until it is put to sleep");
-    expect(acme).not.toContain("Put to sleep");
+    expect(acme).toContain("hibernated</span>");
+    expect(acme).toContain(">Wake<");
+    expect(acme).not.toContain(">Hibernate<");
   });
 
-  it("shows until when a tenant is kept awake and offers both", () => {
+  it("shows until when a workspace is kept awake and offers both", () => {
     const acme = row(
       render([{ name: "acme", apps: [], protected: false, asleep: false, awakeUntil: "2026-12-01T10:00:00Z" }]),
       "acme",
     );
     expect(acme).toContain("awake until");
-    expect(acme).toContain("Put to sleep");
-    expect(acme).toContain("Wake…");
+    expect(acme).toContain(">Hibernate<");
+    expect(acme).toContain(">Wake<");
   });
 
   it("offers neither to the platform tenant nor to one being purged", () => {
@@ -57,8 +54,51 @@ describe("TenantsSection", () => {
       { name: "gone", apps: [], protected: false, purging: true },
     ]);
     for (const name of ["platform", "gone"]) {
-      expect(row(html, name)).not.toContain("Put to sleep");
-      expect(row(html, name)).not.toContain("Wake…");
+      expect(row(html, name)).not.toContain(">Hibernate<");
+      expect(row(html, name)).not.toContain(">Wake<");
     }
+  });
+
+  it("offers a workspace's details where the person may set them, and not for one being purged", () => {
+    const html = render([
+      { name: "platform", apps: [], protected: true, canSetPolicy: true },
+      { name: "acme", apps: [], protected: false, canSetPolicy: true },
+      { name: "solo", apps: [], protected: false, canSetPolicy: false },
+      { name: "gone", apps: [], protected: false, purging: true, canSetPolicy: true },
+    ]);
+    expect(row(html, "platform")).toContain(">Details<");
+    expect(row(html, "acme")).toContain(">Details<");
+    // A workspace that administers itself: its details are not theirs.
+    expect(row(html, "solo")).not.toContain(">Details<");
+    expect(row(html, "gone")).not.toContain(">Details<");
+  });
+
+  it("offers details under a director that does not say who may set them", () => {
+    expect(row(render([{ name: "acme", apps: [], protected: false }]), "acme")).toContain(">Details<");
+  });
+
+  it("offers, when creating a workspace, to let platform administrators enter and another workspace's people sign in", () => {
+    const html = render([
+      { name: "team", apps: [], protected: false },
+      { name: "gone", apps: [], protected: false, purging: true },
+    ]);
+    const form = html.slice(html.indexOf("<form"));
+    expect(form).toContain("Platform administrators may enter this workspace");
+    expect(form).toContain("People of another workspace may sign in");
+    expect(form).toContain('<option value="team">team</option>');
+    // A workspace being purged is no source, and nothing is given until one is chosen.
+    expect(form).not.toContain('<option value="gone">');
+    expect(form).not.toContain("What they are given");
+  });
+
+  it("opens a workspace's sign-ins from its row, but not the platform's nor one being purged", () => {
+    const html = render([
+      { name: "acme", apps: [], protected: false },
+      { name: "platform", apps: [], protected: true },
+      { name: "gone", apps: [], protected: false, purging: true },
+    ]);
+    expect(row(html, "acme")).toContain("Sign-in…");
+    expect(row(html, "platform")).not.toContain("Sign-in…");
+    expect(row(html, "gone")).not.toContain("Sign-in…");
   });
 });

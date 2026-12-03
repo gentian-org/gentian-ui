@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ApiError } from "@/api/client";
@@ -138,7 +139,7 @@ export function bodyOf(access: TenantModelAccess, draft: ModelAccessDraft, mode:
   return { providers: draft.providers, budget: access.budget, delegated: access.delegated };
 }
 
-function refusalOf(err: unknown, t: (key: string, values?: Record<string, unknown>) => string): string {
+function refusalOf(err: unknown, t: TFunction): string {
   if (err instanceof ApiError && err.status === 403) {
     return err.detail ? t("modelAccess.refused", { reason: err.detail }) : t("modelAccess.refusedNoReason");
   }

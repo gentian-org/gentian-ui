@@ -51,7 +51,7 @@ describe("ModelAccessSection", () => {
     expect(html).toContain("openai/gpt-small");
     expect(html).toContain('id="ma-maxBudget"');
     expect(html).toContain('value="50"');
-    expect(html).toContain("The tenant&#x27;s administrators may choose the providers");
+    expect(html).toContain("The workspace&#x27;s administrators may choose the providers");
     expect(html).toContain("always available");
     expect(html).toContain("Save model access");
     expect(html).toContain('id="ma-tenant"');

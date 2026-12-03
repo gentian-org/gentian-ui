@@ -2,8 +2,18 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import "@/lib/i18n";
-import type { AdminContext, AppState } from "@/api/admin";
-import { AccessPart, joinApps, linkedApp, PrivilegesPart, PurgeDialog, RetainedSection } from "./AppsSection";
+import type { AdminContext, AppState, IntegrationsOverview } from "@/api/admin";
+import {
+  AccessPart,
+  awaitedIntegrations,
+  IntegrationsPart,
+  joinApps,
+  linkedApp,
+  PrivilegesPart,
+  PurgeDialog,
+  RetainedSection,
+  StatePart,
+} from "./AppsSection";
 
 // The operator's app state as it is served (gentian-os
 // internal/applifecycle/apps.go): each pending request with who answers it.
@@ -281,5 +291,122 @@ describe("PurgeDialog", () => {
   it("keeps the single-app confirmation by name", () => {
     const html = renderToString(<PurgeDialog apps={["crm"]} tenant="acme" done={null} onConfirm={noop} onClose={noop} />);
     expect(html).toContain("Type <span class=\"admin-console__mono\">crm</span> to confirm");
+  });
+});
+
+// A webmail app bound to the workspace's contacts home, with nothing granted
+// yet, and a tasks app whose calendar integration is granted: the answers as
+// the operator serves them (gentian-os internal/applifecycle).
+const mail: AppState = {
+  profile: "mail",
+  name: "mail",
+  ready: true,
+  phase: "ready",
+  message: "release deployed",
+  awaitingIntegrations: [{ contract: "contacts-store", provider: "drive", ungranted: ["carddav:read", "carddav:write"] }],
+};
+
+const overview: IntegrationsOverview = {
+  bindings: [],
+  grants: [{ name: "tasks", app: "tasks", consume: [{ contract: "calendar-store", granted: ["caldav:read"] }], allowConsumers: [], phase: "Ready" }],
+  summary: { bindingCount: 2, grantCount: 1, grantReadyCount: 1 },
+  effectiveAccess: [
+    {
+      contract: "contacts-store",
+      consumer: "mail",
+      provider: "drive",
+      bindingCapabilities: ["carddav:read", "carddav:write"],
+      grantedCapabilities: [],
+      grantPhase: "",
+      ungranted: ["carddav:read", "carddav:write"],
+    },
+    {
+      contract: "calendar-store",
+      consumer: "tasks",
+      provider: "drive",
+      bindingCapabilities: ["caldav:read"],
+      grantedCapabilities: ["caldav:read"],
+      grantPhase: "Ready",
+      ungranted: [],
+    },
+  ],
+};
+
+function withOverview(node: React.ReactNode, context: Partial<AdminContext> = { canGrant: true }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(["admin", "integrations", "acme"], overview);
+  client.setQueryData(["admin", "context"], context);
+  return renderToString(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
+}
+
+describe("awaitedIntegrations", () => {
+  it("takes the cluster's own word where the app's state gives one", () => {
+    expect(awaitedIntegrations({ profile: "mail", state: mail }, [])).toEqual(mail.awaitingIntegrations);
+  });
+
+  it("reads the overview for an operator that does not name them in the state", () => {
+    const older: AppState = { ...mail, awaitingIntegrations: undefined };
+    expect(awaitedIntegrations({ profile: "mail", state: older }, overview.effectiveAccess)).toEqual([
+      { contract: "contacts-store", provider: "drive", ungranted: ["carddav:read", "carddav:write"] },
+    ]);
+  });
+
+  it("finds nothing waiting for an app whose integrations are granted, or that offers one", () => {
+    const tasks: AppState = { profile: "tasks", name: "tasks", ready: true, phase: "ready" };
+    const drive: AppState = { profile: "drive", name: "drive", ready: true, phase: "ready" };
+    expect(awaitedIntegrations({ profile: "tasks", state: tasks }, overview.effectiveAccess)).toEqual([]);
+    expect(awaitedIntegrations({ profile: "drive", state: drive }, overview.effectiveAccess)).toEqual([]);
+  });
+});
+
+describe("StatePart", () => {
+  it("says beside a ready app which integration waits for approval", () => {
+    const html = withOverview(<StatePart row={{ profile: "mail", state: mail }} tenant="acme" declaredKnown={false} statesKnown />);
+    expect(html).toContain(">Running<");
+    expect(html).toContain("waits for approval");
+    expect(html).toContain("contacts-store");
+    expect(html).toContain("drive");
+  });
+
+  it("says nothing of the kind for an app that waits for none", () => {
+    const tasks: AppState = { profile: "tasks", name: "tasks", ready: true, phase: "ready" };
+    const html = withOverview(<StatePart row={{ profile: "tasks", state: tasks }} tenant="acme" declaredKnown={false} statesKnown />);
+    expect(html).not.toContain("waits for approval");
+  });
+});
+
+describe("IntegrationsPart", () => {
+  const part = (profile: string, state: AppState, context?: Partial<AdminContext>) =>
+    withOverview(<IntegrationsPart row={{ profile, state }} tenant="acme" onOpenIntegrations={() => {}} />, context);
+
+  it("offers the approval of a waiting integration to somebody who may grant", () => {
+    const html = part("mail", mail);
+    expect(html).toContain("Waits for approval");
+    expect(html).toContain(">Approve</button>");
+    // What is asked for is offered ticked, each capability by itself.
+    expect(html.match(/type="checkbox"[^>]*checked=""/g)?.length).toBe(2);
+    expect(html).not.toContain(">Withdraw</button>");
+  });
+
+  it("offers to withdraw a granted one", () => {
+    const tasks: AppState = { profile: "tasks", name: "tasks", ready: true, phase: "ready" };
+    const html = part("tasks", tasks);
+    expect(html).toContain(">Withdraw</button>");
+    expect(html).not.toContain(">Approve</button>");
+  });
+
+  it("offers no button to somebody who may not grant, and says who can", () => {
+    const html = part("mail", mail, { canGrant: false });
+    expect(html).not.toContain(">Approve</button>");
+    expect(html).not.toContain('type="checkbox"');
+    expect(html).toContain("Somebody who may grant integrations has to approve it.");
+  });
+
+  it("leaves what the app offers to another app read-only: that grant is the consumer's", () => {
+    const drive: AppState = { profile: "drive", name: "drive", ready: true, phase: "ready" };
+    const html = part("drive", drive);
+    expect(html).toContain("Offers to");
+    expect(html).not.toContain(">Approve</button>");
+    expect(html).not.toContain(">Withdraw</button>");
   });
 });

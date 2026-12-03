@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { fetchAdminContext, fetchTenantSettings } from "@/api/admin";
+import { fetchAdminContext, fetchSignUpSettings, fetchTenantSettings } from "@/api/admin";
 import { fetchCatalogueSources, namesOwnCatalogue } from "@/api/catalogue";
 import { AppsSection } from "@/admin/AppsSection";
 import { ApprovalsSection } from "@/admin/ApprovalsSection";
@@ -26,6 +26,7 @@ import { PerimeterSection } from "@/admin/PerimeterSection";
 import { PlatformSecuritySection } from "@/admin/PlatformSecuritySection";
 import { RoleHoldersSection } from "@/admin/RoleHoldersSection";
 import { SecurityPoliciesSection } from "@/admin/SecurityPoliciesSection";
+import { SignUpSection, signUpKey } from "@/admin/SignUpSection";
 import { TenantSettingsSection } from "@/admin/TenantSettingsSection";
 import { TenantsSection } from "@/admin/TenantsSection";
 import { AccessSection } from "@/admin/AccessSection";
@@ -57,7 +58,8 @@ type AdminTab =
   | "platform"
   | "clusterRoles"
   | "customization"
-  | "usageStatistics";
+  | "usageStatistics"
+  | "signUp";
 
 /**
  * The tab strip, in display order. Kept as data so a new section is one entry
@@ -97,6 +99,12 @@ const TABS: {
    * this is the screen that installs them.
    */
   ownCatalogueOnly?: boolean;
+  /**
+   * Shown only while the workspace takes sign-ups (the director's
+   * spec.signUp.enabled): how it receives the people who make their own
+   * accounts is the workspace's administrators' to set.
+   */
+  signUpOnly?: boolean;
 }[] = [
   // First, and platform-only, because bringing a customer on is what an MSP
   // employee opens this console to do. A tenant administrator sees their own
@@ -110,6 +118,8 @@ const TABS: {
   // people because the console opens here while a required fact is missing.
   { id: "tenantSettings", labelKey: "tabTenantSettings" },
   { id: "members", labelKey: "tabMembers" },
+  // Beside the members: how the people who sign up themselves come in.
+  { id: "signUp", labelKey: "tabSignUp", signUpOnly: true },
   { id: "positions", labelKey: "tabPositions" },
   // Who may do what, and why: what a person, a position or an app holds, as the
   // rights store has it. Read-only, beside the two screens that change it.
@@ -205,6 +215,15 @@ export function AdminConsole({ embedded = false }: AdminConsoleProps) {
     enabled: !!contextQuery.data && contextQuery.data.isTenantAdmin !== false,
   });
   const ownCatalogue = namesOwnCatalogue(cataloguesQuery.data);
+  // Whether the workspace takes sign-ups, under the key the Sign-up screen
+  // reads. A director without the route, or a refusal, leaves the tab out.
+  const signUpQuery = useQuery({
+    queryKey: signUpKey(tenant),
+    queryFn: () => fetchSignUpSettings(tenant),
+    enabled: !!contextQuery.data && contextQuery.data.isTenantAdmin !== false,
+    retry: false,
+  });
+  const takesSignUps = signUpQuery.data?.enabled === true;
 
   if (contextQuery.isLoading || settingsQuery.isLoading) {
     return (
@@ -237,6 +256,7 @@ export function AdminConsole({ embedded = false }: AdminConsoleProps) {
   const shown = TABS.filter(
     (entry) =>
       (!entry.ownCatalogueOnly || ownCatalogue) &&
+      (!entry.signUpOnly || takesSignUps) &&
       (administers || entry.officerOnly) &&
       (!entry.platformOnly || isPlatformAdmin) &&
       (!entry.approverOnly || canExpose === true) &&
@@ -293,7 +313,9 @@ export function AdminConsole({ embedded = false }: AdminConsoleProps) {
           ) : current === "tenantSettings" ? (
             <TenantSettingsSection tenant={tenant} />
           ) : current === "members" ? (
-            <MembersSection />
+            <MembersSection onOpenSecurity={() => setTab("security")} />
+          ) : current === "signUp" ? (
+            <SignUpSection tenant={tenant} />
           ) : current === "positions" ? (
             <PositionsSection />
           ) : current === "access" ? (
