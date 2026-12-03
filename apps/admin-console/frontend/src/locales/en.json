@@ -668,7 +668,7 @@
     "requireTotpOnAccept": "Require two-factor authentication when they accept",
     "invite": "Send invitation",
     "inviting": "Sending…",
-    "createdNotMailed": "{{login}} was created, but the invitation did not go out. Send a password reset from their page.",
+    "createdNotMailed": "{{login}} was created, but the invitation did not go out, and no link could be shown.",
     "invitationSent": "Invitation sent to {{email}}.",
     "disabled": "disabled",
     "pending": "invited",
@@ -749,7 +749,13 @@
     "adminsEnterOn": "It is turned on under Security.",
     "adminsEnterMeans": "They sign in with their own account and arrive as administrators of this workspace. You can turn it off at any time.",
     "adminsEnterOpenSecurity": "Open Security",
-    "adminsEnterDismiss": "Dismiss"
+    "adminsEnterDismiss": "Dismiss",
+    "showInvitationLink": "Show invitation link",
+    "invitationLink": "Invitation link",
+    "invitationLinkLead": "No mail is sent from this cluster. Hand this link to {{login}} yourself, for example in a message: it lets them set their password.",
+    "invitationLinkHint": "It works once and expires {{expires}}. Whoever opens it sets the password, so give it to {{login}} only. A new link can be shown here until they have set one.",
+    "copy": "Copy",
+    "copied": "Copied"
   },
   "signUps": {
     "pendingTitle_one": "{{count}} sign-up waiting for approval",
