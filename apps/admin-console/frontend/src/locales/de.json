@@ -668,7 +668,7 @@
     "requireTotpOnAccept": "Zwei-Faktor-Authentifizierung bei der Annahme verlangen",
     "invite": "Einladung senden",
     "inviting": "Wird gesendet…",
-    "createdNotMailed": "{{login}} wurde angelegt, aber die Einladung ging nicht hinaus. Senden Sie auf der Mitgliedsseite eine Passwort-Zurücksetzung.",
+    "createdNotMailed": "{{login}} wurde angelegt, aber die Einladung ging nicht hinaus, und es konnte kein Link angezeigt werden.",
     "invitationSent": "Einladung an {{email}} gesendet.",
     "disabled": "deaktiviert",
     "pending": "eingeladen",
@@ -749,7 +749,13 @@
     "adminsEnterOn": "Es ist unter Sicherheit eingeschaltet.",
     "adminsEnterMeans": "Sie melden sich mit ihrem eigenen Konto an und kommen als Administratoren dieses Arbeitsbereichs an. Sie können es jederzeit ausschalten.",
     "adminsEnterOpenSecurity": "Sicherheit öffnen",
-    "adminsEnterDismiss": "Ausblenden"
+    "adminsEnterDismiss": "Ausblenden",
+    "showInvitationLink": "Einladungslink anzeigen",
+    "invitationLink": "Einladungslink",
+    "invitationLinkLead": "Dieser Cluster versendet keine E-Mails. Geben Sie diesen Link selbst an {{login}} weiter, zum Beispiel in einer Nachricht: Damit legt die Person ihr Passwort fest.",
+    "invitationLinkHint": "Er gilt einmal und läuft am {{expires}} ab. Wer ihn öffnet, legt das Passwort fest, geben Sie ihn also nur {{login}}. Bis ein Passwort gesetzt ist, kann hier ein neuer Link angezeigt werden.",
+    "copy": "Kopieren",
+    "copied": "Kopiert"
   },
   "signUps": {
     "pendingTitle_one": "{{count}} Registrierung wartet auf Freigabe",

@@ -1055,6 +1055,13 @@ export type InviteResult = {
   warning?: string;
   /** Present when a template was asked for. */
   templateApplied?: boolean;
+  /**
+   * The invitation itself, when it could not be mailed: a single-use link
+   * for whoever invited the person to hand over.
+   */
+  link?: string;
+  /** The link's expiry, seconds since the epoch. */
+  expiresAt?: number;
 };
 
 export type Invitation = {
@@ -1136,6 +1143,18 @@ export function deleteArchivedMailbox(mailbox: string, tenant?: string) {
 
 export function sendPasswordReset(person: string, tenant?: string) {
   return postAction<{ mailed: boolean }>("/admin/people/reset-password", { person }, tenant);
+}
+
+/**
+ * A fresh invitation link for somebody who has not set a password yet;
+ * refused (409) once they have.
+ */
+export function showInvitationLink(person: string, tenant?: string) {
+  return postAction<{ person: string; link: string; expiresAt: number }>(
+    "/admin/people/invitation-link",
+    { person },
+    tenant,
+  );
 }
 
 export function requireTotp(person: string, mail: boolean, tenant?: string) {

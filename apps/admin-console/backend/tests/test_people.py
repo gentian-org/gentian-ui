@@ -234,6 +234,7 @@ def test_member_actions_reach_their_registrar_actions(monkeypatch):
     for path, action, body in [
         ("/api/v1/admin/people/remove", "remove-person", {"person": "u1"}),
         ("/api/v1/admin/people/reset-password", "send-password-reset", {"person": "u1"}),
+        ("/api/v1/admin/people/invitation-link", "show-invitation-link", {"person": "u1"}),
         ("/api/v1/admin/people/require-totp", "require-totp", {"person": "u1", "mail": True}),
         ("/api/v1/admin/people/remove-totp", "remove-totp", {"person": "u1"}),
     ]:

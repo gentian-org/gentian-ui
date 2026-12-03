@@ -341,6 +341,23 @@ async def reset_password(
     )
 
 
+@router.post("/people/invitation-link")
+async def invitation_link(
+    payload: dict = Body(...),
+    tenant: str | None = Query(default=None),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Show a fresh invitation link for somebody who has not set a password.
+
+    The registrar refuses it once they have one.
+    """
+    return await _action(
+        settings, tenant, credentials, "show-invitation-link", _fields(payload, ("person",))
+    )
+
+
 @router.post("/people/require-totp")
 async def require_totp(
     payload: dict = Body(...),
