@@ -1387,7 +1387,12 @@ async function workspaceBackgroundRequest(tenant: string | undefined, init: Requ
 /** The image, or null while the workspace has none of its own. */
 export async function fetchWorkspaceBackground(tenant?: string): Promise<Blob | null> {
   const response = await workspaceBackgroundRequest(tenant, { method: "GET" });
-  return response.status === 404 ? null : response.blob();
+  if (response.status === 404) {
+    // A body left unread keeps the request open in the browser.
+    await response.body?.cancel();
+    return null;
+  }
+  return response.blob();
 }
 
 export async function uploadWorkspaceBackground(file: File, tenant?: string): Promise<void> {

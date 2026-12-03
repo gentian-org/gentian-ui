@@ -28,8 +28,11 @@ describe("the workspace's desktop background", () => {
   });
 
   it("is none while the workspace has not set one", async () => {
-    answered(new Response(JSON.stringify({ detail: "none" }), { status: 404 }));
+    const none = new Response(JSON.stringify({ detail: "none" }), { status: 404 });
+    answered(none);
     expect(await fetchWorkspaceBackground("acme")).toBeNull();
+    // The answer's body is discarded: left unread, the request stays open in the browser.
+    expect(none.bodyUsed).toBe(true);
   });
 
   it("says why it cannot be had, with the status the screen reads", async () => {
