@@ -3,7 +3,7 @@
  *
  * The platform's key, a key the person holds, or a passphrase. This console
  * makes no key: a key made here is a key it held, and it holds nothing. A
- * person makes theirs on their own machine (`age-keygen`) and gives the public
+ * person makes theirs on their own machine (`age-keygen -pq`) and gives the public
  * half, or uses again the one this workspace already has.
  *
  * The same radio-card pattern as the destination selector above it, so a form
