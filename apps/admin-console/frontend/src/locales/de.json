@@ -95,7 +95,7 @@
     "orADifferentKey": "Oder einen anderen öffentlichen Schlüssel verwenden",
     "ownKey": "Ein Schlüssel, den ich schon habe",
     "ownKeyBody": "Fügen Sie die öffentliche Hälfte eines Schlüssels ein, den Sie besitzen. Die private bekommt hier nie jemand zu sehen.",
-    "pasteHint": "Die <code>age1</code>-Zeile aus <code>age-keygen</code>. Leer lassen, um den hinterlegten Schlüssel weiter zu verwenden.",
+    "pasteHint": "Die <code>age1</code>-Zeile aus <code>age-keygen -pq</code> (age 1.3 oder neuer). Leer lassen, um den hinterlegten Schlüssel weiter zu verwenden.",
     "platformKey": "Der Schlüssel der Plattform",
     "platformKeyBody": "Ihr Anbieter kann das Backup öffnen und Ihnen deshalb bei der Wiederherstellung helfen. Die richtige Wahl, solange nichts dagegen spricht.",
     "using": "Verwendet",

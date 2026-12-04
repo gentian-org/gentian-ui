@@ -83,7 +83,7 @@
     "orADifferentKey": "Or use a different public key",
     "ownKey": "A key I already have",
     "ownKeyBody": "Paste the public half of a key you hold. Nothing here ever sees the private one.",
-    "pasteHint": "The <code>age1</code> line from <code>age-keygen</code>. Leave empty to keep using the escrowed key.",
+    "pasteHint": "The <code>age1</code> line from <code>age-keygen -pq</code> (age 1.3 or newer). Leave empty to keep using the escrowed key.",
     "platformKey": "The platform's key",
     "platformKeyBody": "Your provider can open the backup, so they can help you restore it. The right choice unless you have a reason otherwise.",
     "using": "Using",
