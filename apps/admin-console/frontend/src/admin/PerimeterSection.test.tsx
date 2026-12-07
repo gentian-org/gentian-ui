@@ -3,10 +3,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import "@/lib/i18n";
-import type { PrivilegeGrant } from "@/api/apps";
+import type { PrivilegeGrant, WorkspaceBuilds } from "@/api/apps";
 import { parseHosts } from "@/api/approvals";
 import { RequestedHosts } from "./ApprovalsSection";
-import { TrustedDomainsView, WithdrawGrant } from "./PerimeterSection";
+import { BuildKeyView, TrustedDomainsView, WithdrawGrant } from "./PerimeterSection";
 
 const grant: PrivilegeGrant = {
   install: "odoo-base-ce",
@@ -84,5 +84,40 @@ describe("hosts named at approval", () => {
     const atApproval = renderToString(<RequestedHosts approval={{ hostsAtApproval: true }} />);
     expect(atApproval).toContain("the approval names the hosts");
     expect(renderToString(<RequestedHosts approval={{}} />)).toBe("");
+  });
+});
+
+describe("BuildKeyView", () => {
+  const trusted = { repository: "builds", publicKey: "k", fingerprint: "a".repeat(64) };
+  const proposed = { repository: "builds", publicKey: "k2", fingerprint: "b".repeat(64) };
+  const render = (builds: WorkspaceBuilds, mayPropose: boolean, mayApprove: boolean) =>
+    renderToString(
+      <QueryClientProvider client={new QueryClient()}>
+        <BuildKeyView builds={builds} mayPropose={mayPropose} mayApprove={mayApprove} />
+      </QueryClientProvider>,
+    );
+
+  it("says no build runs while no key is trusted, and lets the administrator propose one", () => {
+    const html = render({ tenant: "acme" }, true, false);
+    expect(html).toContain("No build key is trusted");
+    expect(html).toContain("Propose this key");
+    expect(html).not.toContain("Approve this key");
+  });
+
+  it("shows the perimeter approver the fingerprint they approve, with a warning", () => {
+    const html = render({ tenant: "acme", trusted, proposed }, false, true);
+    expect(html).toContain("a".repeat(64));
+    expect(html).toContain("b".repeat(64));
+    expect(html).toContain("Approve this key");
+    expect(html).toContain("admin-console__warning");
+    expect(html).not.toContain("Propose this key");
+    expect(html).not.toContain("Trust no build key");
+  });
+
+  it("tells the administrator a proposal waits for the approver", () => {
+    const html = render({ tenant: "acme", proposed }, true, false);
+    expect(html).toContain("perimeter approver approves it");
+    expect(html).not.toContain("Approve this key");
+    expect(html).toContain("Trust no build key");
   });
 });

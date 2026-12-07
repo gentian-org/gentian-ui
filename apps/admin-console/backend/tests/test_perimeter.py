@@ -144,3 +144,66 @@ def test_the_directors_refusal_of_a_trusted_domain_comes_back_as_it_is(monkeypat
     )
     assert answer.status_code == 403
     assert answer.json() == refusal
+
+
+def test_the_build_key_is_proposed_approved_and_removed_at_the_director(monkeypatch):
+    seen: dict = {}
+    _fake_client(
+        monkeypatch,
+        lambda m, url: httpx.Response(202, json={"status": "ok"}, request=httpx.Request(m, url)),
+        seen,
+    )
+    client = TestClient(_app())
+    headers = {"Authorization": "Bearer admin-token"}
+    key = "-----BEGIN PUBLIC KEY-----\nMFkw\n-----END PUBLIC KEY-----\n"
+
+    assert client.get("/api/v1/admin/perimeter/builds", headers=headers).status_code == 202
+    assert seen["url"] == "http://director.test:8080/v1/tenants/platform/builds"
+
+    r = client.put(
+        "/api/v1/admin/perimeter/builds/proposed",
+        json={"repository": "builds", "publicKey": key},
+        headers=headers,
+    )
+    assert r.status_code == 202
+    assert seen["method"] == "PUT"
+    assert seen["url"] == "http://director.test:8080/v1/tenants/platform/builds/proposed"
+    assert seen["json"] == {"repository": "builds", "publicKey": key}
+    assert seen["auth"] == "Bearer admin-token"
+
+    fingerprint = "a" * 64
+    r = client.post(
+        "/api/v1/admin/perimeter/builds/approve", json={"fingerprint": fingerprint}, headers=headers
+    )
+    assert r.status_code == 202
+    assert seen["url"] == "http://director.test:8080/v1/tenants/platform/builds/approve"
+    assert seen["json"] == {"fingerprint": fingerprint}
+
+    assert client.delete("/api/v1/admin/perimeter/builds", headers=headers).status_code == 202
+    assert seen["method"] == "DELETE"
+
+
+def test_what_is_no_build_key_request_never_reaches_the_director(monkeypatch):
+    seen: dict = {}
+    _fake_client(
+        monkeypatch,
+        lambda m, url: httpx.Response(202, json={}, request=httpx.Request(m, url)),
+        seen,
+    )
+    client = TestClient(_app())
+    headers = {"Authorization": "Bearer admin-token"}
+    assert (
+        client.put(
+            "/api/v1/admin/perimeter/builds/proposed",
+            json={"repository": "Not A Name", "publicKey": "x"},
+            headers=headers,
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/api/v1/admin/perimeter/builds/approve", json={"fingerprint": "short"}, headers=headers
+        ).status_code
+        == 422
+    )
+    assert "url" not in seen
