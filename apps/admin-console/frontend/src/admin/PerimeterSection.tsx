@@ -5,15 +5,21 @@ import { Trans, useTranslation } from "react-i18next";
 import { fetchAdminContext, fetchAppStates } from "@/api/admin";
 import { ApiError } from "@/api/client";
 import {
+  approveBuildKey,
   fetchPerimeterHistory,
+  fetchWorkspaceBuilds,
+  proposeBuildKey,
+  removeBuildKeys,
   fetchPerimeterTraffic,
   fetchTenantPrivileges,
   fetchTrustedDomains,
   stopTrustingDomain,
   trustDomain,
   withdrawPrivilege,
+  type BuildKey,
   type ExposureEntry,
   type PrivilegeGrant,
+  type WorkspaceBuilds,
 } from "@/api/apps";
 import { PublicAddressList } from "./AppPublicAddresses";
 import { AnswerRequest, RequestedHosts, tenantApprovals } from "./ApprovalsSection";
@@ -65,6 +71,7 @@ export function PerimeterSection() {
       />
       <Outbound />
       <TrustedDomainList />
+      <BuildKeyCard />
       <PerimeterTraffic />
       <PerimeterHistory />
     </section>
@@ -383,6 +390,187 @@ export function TrustedDomainsView({
       {failed ? (
         <p className="admin-console__error">
           {t("perimeter.trustedRefused")} {refusalOf(failed)}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** A repository's name as the director takes one. */
+const REPOSITORY = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
+
+/** A PEM public key, as cosign generate-key-pair writes cosign.pub. */
+const PUBLIC_KEY = /^-----BEGIN PUBLIC KEY-----[\s\S]+-----END PUBLIC KEY-----\s*$/;
+
+/**
+ * The key the workspace's own builds are signed with. An action built by the
+ * workspace's build server runs only at a build signed with the trusted key.
+ * The administrator proposes a key and the repository its builds come from;
+ * the perimeter approver trusts exactly that key, by its fingerprint. The
+ * director decides who may do which.
+ */
+function BuildKeyCard() {
+  const query = useQuery({ queryKey: ["admin", "perimeter", "builds"], queryFn: () => fetchWorkspaceBuilds() });
+  const contextQuery = useQuery({ queryKey: ["admin", "context"], queryFn: () => fetchAdminContext() });
+  const { t } = useTranslation();
+  return (
+    <div className="admin-console__subsection">
+      <h3 className="admin-console__subsection-title">{t("perimeter.buildsTitle")}</h3>
+      <p className="admin-console__hint">{t("perimeter.buildsLead")}</p>
+      {query.isLoading ? <p className="admin-console__loading">{t("perimeter.outboundReading")}</p> : null}
+      {query.isError ? (
+        <p className="admin-console__error">
+          {t("perimeter.buildsUnavailable")} {refusalOf(query.error)}
+        </p>
+      ) : null}
+      {query.data ? (
+        <BuildKeyView
+          builds={query.data}
+          mayPropose={contextQuery.data?.isTenantAdmin === true}
+          mayApprove={contextQuery.data?.canApprovePrivilege === true}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function KeyRows({ keyOf }: { keyOf: BuildKey }) {
+  const { t } = useTranslation();
+  return (
+    <dl className="admin-console__facts">
+      <dt>{t("perimeter.buildsRepository")}</dt>
+      <dd className="admin-console__mono">{keyOf.repository}</dd>
+      <dt>{t("perimeter.buildsFingerprint")}</dt>
+      <dd className="admin-console__mono">{keyOf.fingerprint || t("perimeter.buildsNoFingerprint")}</dd>
+    </dl>
+  );
+}
+
+/** The trusted and the proposed key, proposing for the administrator and approving for the perimeter approver. */
+export function BuildKeyView({
+  builds,
+  mayPropose,
+  mayApprove,
+}: {
+  builds: WorkspaceBuilds;
+  mayPropose: boolean;
+  mayApprove: boolean;
+}) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [repository, setRepository] = useState("");
+  const [publicKey, setPublicKey] = useState("");
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ["admin", "perimeter", "builds"] });
+  const propose = useMutation({
+    mutationFn: () => proposeBuildKey(repository.trim(), publicKey.trim() + "\n"),
+    onSuccess: () => {
+      setPublicKey("");
+      refresh();
+    },
+  });
+  const approve = useMutation({ mutationFn: (fingerprint: string) => approveBuildKey(fingerprint), onSuccess: refresh });
+  const remove = useMutation({ mutationFn: () => removeBuildKeys(), onSuccess: refresh });
+  const failed = propose.isError ? propose.error : approve.isError ? approve.error : remove.isError ? remove.error : null;
+  const repoOk = REPOSITORY.test(repository.trim());
+  const keyOk = PUBLIC_KEY.test(publicKey.trim());
+  const proposed = builds.proposed;
+  const trusted = builds.trusted;
+
+  return (
+    <>
+      {trusted ? (
+        <>
+          <h4 className="admin-console__subsection-title">{t("perimeter.buildsTrusted")}</h4>
+          <KeyRows keyOf={trusted} />
+        </>
+      ) : (
+        <p className="admin-console__hint">{t("perimeter.buildsNoneTrusted")}</p>
+      )}
+      {proposed ? (
+        <>
+          <h4 className="admin-console__subsection-title">{t("perimeter.buildsProposed")}</h4>
+          <KeyRows keyOf={proposed} />
+          {mayApprove && proposed.fingerprint ? (
+            <>
+              <p className="admin-console__warning">{t("perimeter.buildsApproveWarning")}</p>
+              <button
+                type="button"
+                className="admin-console__btn"
+                disabled={approve.isPending}
+                onClick={() => {
+                  if (!window.confirm(t("perimeter.buildsApproveConfirm", { fingerprint: proposed.fingerprint }))) return;
+                  approve.mutate(proposed.fingerprint as string);
+                }}
+              >
+                {t(approve.isPending ? "perimeter.buildsApproving" : "perimeter.buildsApprove")}
+              </button>
+            </>
+          ) : (
+            <p className="admin-console__hint">{t("perimeter.buildsWaitsForApprover")}</p>
+          )}
+        </>
+      ) : null}
+      {mayPropose ? (
+        <form
+          className="admin-console__form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!repoOk || !keyOk) return;
+            propose.mutate();
+          }}
+        >
+          <div className="admin-console__field">
+            <label className="admin-console__label" htmlFor="build-repository">
+              <span className="admin-console__label-text">{t("perimeter.buildsRepositoryLabel")}</span>
+              <input
+                id="build-repository"
+                type="text"
+                value={repository}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(e) => setRepository(e.target.value)}
+              />
+            </label>
+            <p className="admin-console__hint">{t("perimeter.buildsRepositoryHint")}</p>
+          </div>
+          <div className="admin-console__field">
+            <label className="admin-console__label" htmlFor="build-key">
+              <span className="admin-console__label-text">{t("perimeter.buildsKeyLabel")}</span>
+              <textarea
+                id="build-key"
+                rows={5}
+                value={publicKey}
+                spellCheck={false}
+                onChange={(e) => setPublicKey(e.target.value)}
+              />
+            </label>
+            {publicKey.trim() !== "" && !keyOk ? (
+              <p className="admin-console__field-error">{t("perimeter.buildsKeyInvalid")}</p>
+            ) : (
+              <p className="admin-console__hint">{t("perimeter.buildsKeyHint")}</p>
+            )}
+          </div>
+          <button type="submit" className="admin-console__btn" disabled={!repoOk || !keyOk || propose.isPending}>
+            {t(propose.isPending ? "perimeter.buildsProposing" : "perimeter.buildsPropose")}
+          </button>
+        </form>
+      ) : null}
+      {mayPropose && (trusted || proposed) ? (
+        <button
+          type="button"
+          className="admin-console__btn admin-console__btn--danger"
+          disabled={remove.isPending}
+          onClick={() => {
+            if (!window.confirm(t("perimeter.buildsRemoveConfirm"))) return;
+            remove.mutate();
+          }}
+        >
+          {t("perimeter.buildsRemove")}
+        </button>
+      ) : null}
+      {failed ? (
+        <p className="admin-console__error">
+          {t("perimeter.buildsRefused")} {refusalOf(failed)}
         </p>
       ) : null}
     </>
