@@ -1025,7 +1025,7 @@ export function InvitationLink({ login, link, expiresAt }: { login: string; link
   const expires = expiresAt ? formatDateTime(expiresAt * 1000) : "";
   return (
     <div className="admin-console__subsection">
-      <p className="admin-console__card-desc">{t("members.invitationLinkLead", { login })}</p>
+      <p className="admin-console__warning" role="note">{t("members.invitationLinkLead", { login })}</p>
       <div className="admin-console__email-input-wrapper">
         <input
           readOnly
