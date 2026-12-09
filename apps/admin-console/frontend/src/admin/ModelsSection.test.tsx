@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import "@/lib/i18n";
 import { ApiError } from "@/api/client";
 import type { ModelSettings } from "@/api/cluster";
-import { emptyFields, ModelsSection, refusalReason } from "./ModelsSection";
+import { cleaned, emptyFields, ModelsSection, refusalReason } from "./ModelsSection";
 
 const settings: ModelSettings = {
   enabled: true,
@@ -43,6 +43,24 @@ describe("the fields a commit needs", () => {
       providers: [{ ...settings.providers[0], apiBase: "", models: [{ name: "x", model: "" }] }],
     };
     expect([...emptyFields(blank)].sort()).toEqual(["i0.modelId", "i0.name", "p0.apiBase", "p0.m0.model"]);
+  });
+});
+
+describe("the API a provider speaks", () => {
+  const mistral: ModelSettings = { ...settings, providers: [{ ...settings.providers[0], api: "mistral" }] };
+
+  it("is sent with the settings", () => {
+    expect(cleaned(mistral).providers[0].api).toBe("mistral");
+  });
+
+  it("is left out when it is the default", () => {
+    expect(cleaned(settings).providers[0].api).toBeUndefined();
+    const openai: ModelSettings = { ...settings, providers: [{ ...settings.providers[0], api: "openai" }] };
+    expect(cleaned(openai).providers[0].api).toBeUndefined();
+  });
+
+  it("is shown as the provider's choice", () => {
+    expect(render(mistral)).toMatch(/<option value="mistral" selected="">/);
   });
 });
 

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   fetchClusterModels,
+  PROVIDER_APIS,
   providerKeyProperty,
   updateClusterModels,
   type GatewayModel,
@@ -94,7 +95,7 @@ const emptyModel = (): ProviderModel => ({ name: "", model: "" });
 const emptyProvider = (): ModelProvider => ({ name: "", apiBase: "", apiKeyProperty: "", models: [] });
 
 /** The settings as the director takes them: no empty optional left in as an empty string. */
-function cleaned(settings: ModelSettings): ModelSettings {
+export function cleaned(settings: ModelSettings): ModelSettings {
   const text = (v: string | undefined) => (v === undefined || v.trim() === "" ? undefined : v.trim());
   return {
     enabled: settings.enabled,
@@ -113,6 +114,7 @@ function cleaned(settings: ModelSettings): ModelSettings {
     providers: settings.providers.map((p) => ({
       name: p.name.trim(),
       displayName: text(p.displayName),
+      api: p.api && p.api !== "openai" ? p.api : undefined,
       apiBase: p.apiBase.trim(),
       apiKeyProperty: providerKeyProperty(p.name.trim()),
       models: p.models.map((m) => ({
@@ -428,6 +430,16 @@ export function ModelsSection() {
                     onChange={(e) => setProvider(at, { apiBase: e.target.value })}
                   />
                   {missing(`p${at}.apiBase`)}
+                </label>
+                <label>
+                  {t("models.api")}
+                  <select value={provider.api || "openai"} onChange={(e) => setProvider(at, { api: e.target.value })}>
+                    {PROVIDER_APIS.map((api) => (
+                      <option value={api} key={api}>
+                        {api === "mistral" ? t("models.apiMistral") : t("models.apiOpenai")}
+                      </option>
+                    ))}
+                  </select>
                 </label>
                 <label>
                   {t("models.apiKeyProperty")}
