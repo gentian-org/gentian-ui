@@ -236,3 +236,120 @@ def test_declaring_needs_no_custodian_and_never_falls_back_to_it(monkeypatch):
     assert r.status_code == 503
     assert "director is not configured" in r.json()["detail"]
     assert not seen
+
+
+def _scripted_client(monkeypatch, calls: list, answers: dict):
+    """Each request recorded; answered by (method, path suffix)."""
+
+    class FakeClient:
+        def __init__(self, *a, **kw):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def request(self, method, url, params=None, json=None, headers=None):
+            calls.append((method, url, json))
+            for (m, suffix), (status, body) in answers.items():
+                if m == method and url.endswith(suffix):
+                    return httpx.Response(status, json=body, request=httpx.Request(method, url))
+            raise AssertionError(f"unexpected {method} {url}")
+
+    monkeypatch.setattr(director.httpx, "AsyncClient", FakeClient)
+
+
+RELAY_BODY = {
+    "fields": {"relay_username": "u", "relay_password": "p"},
+    "relay": {"host": "smtp.example.org", "port": "587"},
+}
+
+
+def test_the_relay_is_checked_with_its_login_and_then_written_to_the_settings(monkeypatch):
+    calls: list = []
+    _scripted_client(
+        monkeypatch,
+        calls,
+        {
+            ("PUT", "/v1/credentials/smtp-relay"): (200, {"stored": True, "validated": True}),
+            ("GET", "/v1/clusters/demo/settings"): (200, {"settings": [{"path": "mail.host"}]}),
+            ("PATCH", "/v1/clusters/demo/settings"): (
+                202,
+                {"status": "committed", "commit": "abc"},
+            ),
+        },
+    )
+    r = TestClient(_app(_settings())).put(
+        "/api/v1/credentials/smtp-relay", json=RELAY_BODY, headers={"Authorization": "Bearer p"}
+    )
+    assert r.status_code == 200
+    assert r.json()["relay"] == {
+        "host": "smtp.example.org",
+        "port": "587",
+        "status": "written",
+        "commit": "abc",
+    }
+    # The login first, checked against the relay named with it.
+    assert calls[0] == ("PUT", "http://credentials.test:9444/v1/credentials/smtp-relay", RELAY_BODY)
+    assert calls[-1][2] == {"settings": {"mail.host": "smtp.example.org", "mail.port": "587"}}
+
+
+def test_a_refused_login_writes_no_relay(monkeypatch):
+    calls: list = []
+    _scripted_client(
+        monkeypatch,
+        calls,
+        {("PUT", "/v1/credentials/smtp-relay"): (422, {"error": "rejected these credentials"})},
+    )
+    r = TestClient(_app(_settings())).put(
+        "/api/v1/credentials/smtp-relay", json=RELAY_BODY, headers={"Authorization": "Bearer p"}
+    )
+    assert r.status_code == 422
+    assert [c[0] for c in calls] == ["PUT"]
+
+
+def test_a_relay_the_settings_already_name_is_not_written_again(monkeypatch):
+    calls: list = []
+    _scripted_client(
+        monkeypatch,
+        calls,
+        {
+            ("PUT", "/v1/credentials/smtp-relay"): (200, {"stored": True}),
+            ("GET", "/v1/clusters/demo/settings"): (
+                200,
+                {
+                    "settings": [
+                        {"path": "mail.host", "value": "smtp.example.org"},
+                        {"path": "mail.port", "value": "587"},
+                    ]
+                },
+            ),
+        },
+    )
+    r = TestClient(_app(_settings())).put(
+        "/api/v1/credentials/smtp-relay", json=RELAY_BODY, headers={"Authorization": "Bearer p"}
+    )
+    assert r.json()["relay"]["status"] == "unchanged"
+    assert "PATCH" not in [c[0] for c in calls]
+
+
+def test_a_settings_write_that_fails_says_the_login_is_stored(monkeypatch):
+    calls: list = []
+    _scripted_client(
+        monkeypatch,
+        calls,
+        {
+            ("PUT", "/v1/credentials/smtp-relay"): (200, {"stored": True}),
+            ("GET", "/v1/clusters/demo/settings"): (200, {"settings": []}),
+            ("PATCH", "/v1/clusters/demo/settings"): (403, {"error": "not can_configure"}),
+        },
+    )
+    r = TestClient(_app(_settings())).put(
+        "/api/v1/credentials/smtp-relay", json=RELAY_BODY, headers={"Authorization": "Bearer p"}
+    )
+    assert r.status_code == 200
+    assert r.json()["stored"] is True
+    assert r.json()["relay"]["status"] == "failed"
+    assert r.json()["relay"]["detail"] == "not can_configure"
