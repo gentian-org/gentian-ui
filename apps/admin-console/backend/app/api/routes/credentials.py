@@ -19,6 +19,7 @@ credential like any other, `repository-<name>`, set through the custodian
 once the declaration has reached the cluster.
 """
 
+import json
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -123,6 +124,91 @@ async def remove_repository(
     )
 
 
+# The mail relay's credential, set with the relay it belongs to.
+_RELAY = "smtp-relay"
+
+
+async def _relay_setting(settings: Settings, token: str) -> tuple[str, str]:
+    """The relay the cluster's settings name now: (mail.host, mail.port)."""
+    answer = await director.forward(
+        settings, "GET", f"/v1/clusters/{director.cluster(settings)}/settings", token
+    )
+    if answer.status_code != 200:
+        return "", ""
+    values = {
+        e.get("path"): str(e.get("value") or "")
+        for e in json.loads(answer.body).get("settings") or []
+    }
+    return values.get("mail.host", ""), values.get("mail.port", "")
+
+
+@router.put(f"/{_RELAY}")
+async def set_relay(
+    body: dict,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """The relay's login and the relay itself, in one step.
+
+    The custodian checks the login against the relay named here and stores
+    it; only then does the director write that relay to the cluster's
+    settings (mail.host, mail.port), and only where they differ. A refused
+    check writes nothing. A settings write that fails after a stored login
+    is said as such, and saving again completes it.
+    """
+    token = bearer_of(credentials)
+    relay = body.get("relay") or {}
+    host = str(relay.get("host") or "").strip()
+    port = str(relay.get("port") or "").strip() or "587"
+    if not host:
+        # Without a relay this is the credential alone, checked against the
+        # relay the settings already name.
+        return await director.forward_to(
+            director.custodian_url(settings),
+            "PUT",
+            f"/v1/credentials/{_RELAY}",
+            token,
+            json_body={"fields": body.get("fields") or {}},
+        )
+    stored = await director.forward_to(
+        director.custodian_url(settings),
+        "PUT",
+        f"/v1/credentials/{_RELAY}",
+        token,
+        json_body={"fields": body.get("fields") or {}, "relay": {"host": host, "port": port}},
+    )
+    if stored.status_code != 200:
+        return stored
+    out = json.loads(stored.body)
+    if await _relay_setting(settings, token) == (host, port):
+        out["relay"] = {"host": host, "port": port, "status": "unchanged"}
+    else:
+        written = await director.forward(
+            settings,
+            "PATCH",
+            f"/v1/clusters/{director.cluster(settings)}/settings",
+            token,
+            json_body={"settings": {"mail.host": host, "mail.port": port}},
+        )
+        answer = json.loads(written.body or b"{}")
+        if written.status_code in (200, 202):
+            out["relay"] = {
+                "host": host,
+                "port": port,
+                "status": "written",
+                "commit": answer.get("commit"),
+            }
+        else:
+            out["relay"] = {
+                "host": host,
+                "port": port,
+                "status": "failed",
+                "detail": answer.get("error") or answer.get("detail") or written.status_code,
+            }
+    return Response(content=json.dumps(out), status_code=200, media_type="application/json")
+
+
 @router.api_route("", methods=["GET"])
 @router.api_route("/{rest:path}", methods=["GET", "PUT"])
 async def credentials(
@@ -143,8 +229,6 @@ async def credentials(
     if request.method in ("PUT", "POST"):
         raw = await request.body()
         if raw:
-            import json
-
             body = json.loads(raw)
     return await director.forward_to(
         director.custodian_url(settings),
