@@ -338,10 +338,15 @@ export type ProviderModel = {
   mode?: string;
 };
 
-/** An external, OpenAI-compatible provider: one entry of spec.llm.providers. */
+/** The APIs a provider's endpoint may speak. Unset is the first. */
+export const PROVIDER_APIS = ["openai", "mistral"] as const;
+
+/** An external provider: one entry of spec.llm.providers. */
 export type ModelProvider = {
   name: string;
   displayName?: string;
+  /** Which API the endpoint speaks; unset is openai. The gateway reads its answers by it. */
+  api?: string;
   apiBase: string;
   /**
    * Which property of the shared provider credential holds its token. Never
