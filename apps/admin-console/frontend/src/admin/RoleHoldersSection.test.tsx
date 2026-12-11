@@ -113,9 +113,10 @@ describe("RoleHoldersSection", () => {
     expect(picker).toContain("ops@k.example");
   });
 
-  it("asks for a reason and an optional expiry", () => {
+  it("offers an optional reason and an optional expiry", () => {
     const html = render();
     expect(html).toContain('id="role-holder-reason"');
+    expect(html).toContain("Reason (optional)");
     expect(html).toContain('id="role-holder-expires"');
   });
 

@@ -43,7 +43,7 @@ function scopeOf(role: ClusterRole, entry: RoleCandidates) {
 
 /**
  * Who holds a cluster role by name: an account of a tenant's realm, declared
- * on the Cluster claim with a reason and an expiry, which break-glass requires. The holder signs
+ * on the Cluster claim with an optional reason and expiry, both of which break-glass requires. The holder signs
  * in to their own tenant and works in its admin console. The director answers
  * the list (can_audit) and commits a change (can_configure); the picker is the
  * registrar's list: the platform tenant's people, and every other tenant's
@@ -128,6 +128,9 @@ export function RoleHoldersSection({ canEdit }: { canEdit: boolean }) {
   );
   const picked = candidates.find((c) => c.key === choice);
   const until = untilOf(role);
+  // Only break-glass needs a reason: it is given for an incident, and the
+  // reason records which. Every other role may carry one or not.
+  const reasonRequired = role === "breakGlass";
   const unreadable = tenants.filter((entry) => entry.unavailable).map((entry) => entry.tenant);
   const grants = grantsQuery.data?.privileges ?? [];
 
@@ -265,14 +268,14 @@ export function RoleHoldersSection({ canEdit }: { canEdit: boolean }) {
               className="admin-console__form"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!picked || !reason.trim() || (until.required && !expires)) return;
+                if (!picked || (reasonRequired && !reason.trim()) || (until.required && !expires)) return;
                 addMutation.mutate({
                   role,
                   tenant: picked.tenant,
                   subject: picked.admin.id,
                   username: picked.admin.username,
                   email: picked.admin.email ?? "",
-                  reason: reason.trim(),
+                  ...(reason.trim() ? { reason: reason.trim() } : {}),
                   ...(expires ? { expiresAt: new Date(expires).toISOString() } : {}),
                 });
               }}
@@ -328,12 +331,14 @@ export function RoleHoldersSection({ canEdit }: { canEdit: boolean }) {
                 </p>
               ) : null}
               <div className="admin-console__field">
-                <label htmlFor="role-holder-reason">{t("clusterRoles.reason")}</label>
+                <label htmlFor="role-holder-reason">
+                  {t(reasonRequired ? "clusterRoles.reason" : "clusterRoles.reasonOptional")}
+                </label>
                 <textarea
                   id="role-holder-reason"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  required
+                  required={reasonRequired}
                   maxLength={1000}
                   rows={2}
                 />
@@ -361,7 +366,7 @@ export function RoleHoldersSection({ canEdit }: { canEdit: boolean }) {
                 <button
                   type="submit"
                   className="admin-console__btn admin-console__btn--primary"
-                  disabled={!picked || !reason.trim() || (until.required && !expires) || addMutation.isPending}
+                  disabled={!picked || (reasonRequired && !reason.trim()) || (until.required && !expires) || addMutation.isPending}
                 >
                   {t("clusterRoles.addButton")}
                 </button>
