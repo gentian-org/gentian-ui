@@ -1510,6 +1510,11 @@
   background: var(--gtn-paper-3);
   color: var(--gtn-ink-1);
 }
+/* In a form's field the list's box is the field's last part: keep the next
+   field's caption off its edge. */
+.admin-console__field .admin-console__checklist-wrap {
+  margin-bottom: 0.5rem;
+}
 .admin-console__checklist-wrap .admin-console__checklist {
   height: 14rem;
   overflow-y: auto;
