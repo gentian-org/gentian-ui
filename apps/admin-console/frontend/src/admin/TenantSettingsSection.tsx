@@ -10,6 +10,7 @@ import {
 } from "@/api/admin";
 import { ApiError } from "@/api/client";
 import { WorkspaceBackground } from "@/admin/WorkspaceBackground";
+import { Checklist } from "./Checklist";
 import "./admin.css";
 
 /**
@@ -263,18 +264,15 @@ export function TenantSettingsSection({
           {mainLanguage && (
             <div className="admin-console__field">
               <span className="admin-console__label-text">{t("tenantSettings.otherLanguages")}</span>
-              <div className="admin-console__checkbox-grid">
-                {LANGUAGES.filter((code) => code !== mainLanguage).map((code) => (
-                  <label key={code} className="admin-console__checkbox">
-                    <input
-                      type="checkbox"
-                      checked={otherLanguages.includes(code)}
-                      onChange={(e) => toggleOther(code, e.target.checked)}
-                    />
-                    {displayName(lang, "language", code)}
-                  </label>
-                ))}
-              </div>
+              <Checklist
+                id="ts-other-languages"
+                items={LANGUAGES.filter((code) => code !== mainLanguage).map((code) => ({
+                  key: code,
+                  label: displayName(lang, "language", code),
+                }))}
+                selected={new Set(otherLanguages)}
+                onToggle={toggleOther}
+              />
             </div>
           )}
           <div className="admin-console__field">
