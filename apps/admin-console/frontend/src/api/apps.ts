@@ -283,6 +283,37 @@ export function stopTrustingDomain(domain: string) {
   return apiFetch<AppWriteResult>(`/admin/perimeter/trusted-domains/${encodeURIComponent(domain)}`, { method: "DELETE" });
 }
 
+/** A key the workspace's own builds are signed with, the declared repository they come from, and the key's fingerprint. */
+export type BuildKey = { repository: string; publicKey: string; fingerprint?: string };
+
+/** The key the workspace's builds are trusted with, and one proposed and waiting for the perimeter approver. */
+export type WorkspaceBuilds = { tenant: string; trusted?: BuildKey | null; proposed?: BuildKey | null };
+
+export function fetchWorkspaceBuilds() {
+  return apiFetch<WorkspaceBuilds>("/admin/perimeter/builds");
+}
+
+/** Propose a build key. A commit; it is trusted for nothing until the perimeter approver approves it. */
+export function proposeBuildKey(repository: string, publicKey: string) {
+  return apiFetch<AppWriteResult>("/admin/perimeter/builds/proposed", {
+    method: "PUT",
+    body: JSON.stringify({ repository, publicKey }),
+  });
+}
+
+/** Trust the proposed key, if it is still the one with this fingerprint. */
+export function approveBuildKey(fingerprint: string) {
+  return apiFetch<AppWriteResult>("/admin/perimeter/builds/approve", {
+    method: "POST",
+    body: JSON.stringify({ fingerprint }),
+  });
+}
+
+/** Trust no build key: no build of the workspace's runs until one is approved again. */
+export function removeBuildKeys() {
+  return apiFetch<AppWriteResult>("/admin/perimeter/builds", { method: "DELETE" });
+}
+
 /** Requests by response class. */
 export type TrafficCounts = { requests: number; "2xx": number; "3xx": number; "4xx": number; "5xx": number };
 

@@ -11,6 +11,7 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, Field
 
 from app.core import director
 from app.core.auth import bearer_of, get_current_user
@@ -135,5 +136,87 @@ async def stop_trusting_domain(
         settings,
         "DELETE",
         f"/v1/tenants/{settings.tenant_id}/trusted-domains/{_domain(domain)}",
+        bearer_of(credentials),
+    )
+
+
+class BuildKeyProposal(BaseModel):
+    """A key the workspace's own builds are signed with, and the declared
+    repository they come from."""
+
+    repository: str = Field(min_length=1, max_length=63, pattern=r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?$")
+    publicKey: str = Field(min_length=1, max_length=4096)
+
+
+class BuildKeyApproval(BaseModel):
+    """The fingerprint of the proposed key the approver saw."""
+
+    fingerprint: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
+
+
+@router.get("/builds")
+async def builds(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """The key the workspace's own builds are trusted with, and one proposed.
+    A read, of git."""
+    return await director.forward(
+        settings,
+        "GET",
+        f"/v1/tenants/{settings.tenant_id}/builds",
+        bearer_of(credentials),
+    )
+
+
+@router.put("/builds/proposed")
+async def propose_build_key(
+    body: BuildKeyProposal,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Propose a build key. A commit; it is trusted for nothing until the
+    perimeter approver approves it. The director decides who may."""
+    return await director.forward(
+        settings,
+        "PUT",
+        f"/v1/tenants/{settings.tenant_id}/builds/proposed",
+        bearer_of(credentials),
+        json_body=body.model_dump(),
+    )
+
+
+@router.post("/builds/approve")
+async def approve_build_key(
+    body: BuildKeyApproval,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Trust the proposed key, if it is still the one with this fingerprint.
+    The perimeter approver's answer."""
+    return await director.forward(
+        settings,
+        "POST",
+        f"/v1/tenants/{settings.tenant_id}/builds/approve",
+        bearer_of(credentials),
+        json_body=body.model_dump(),
+    )
+
+
+@router.delete("/builds")
+async def remove_build_keys(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Trust no build key: no build of the workspace's runs until one is
+    approved again."""
+    return await director.forward(
+        settings,
+        "DELETE",
+        f"/v1/tenants/{settings.tenant_id}/builds",
         bearer_of(credentials),
     )

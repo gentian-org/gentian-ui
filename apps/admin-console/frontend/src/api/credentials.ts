@@ -80,12 +80,31 @@ export async function fetchCredentials(): Promise<CredentialStatus[]> {
 export async function setCredential(
   name: string,
   fields: Record<string, string>,
-): Promise<void> {
-  await apiFetch(`/credentials/${encodeURIComponent(name)}`, {
+  relay?: { host: string; port: string },
+): Promise<SetCredentialResult> {
+  return apiFetch<SetCredentialResult>(`/credentials/${encodeURIComponent(name)}`, {
     method: "PUT",
-    body: JSON.stringify({ fields }),
+    body: JSON.stringify(relay ? { fields, relay } : { fields }),
   });
 }
+
+/**
+ * The mail relay's credential is set with the relay it belongs to: the
+ * console stores the login, then writes the relay to the cluster's settings
+ * (mail.host, mail.port). `relay` says how that second write went.
+ */
+export type SetCredentialResult = {
+  relay?: {
+    host: string;
+    port: string;
+    status: "unchanged" | "written" | "failed";
+    commit?: string;
+    detail?: string;
+  };
+};
+
+/** The credential that is set together with the relay it logs in to. */
+export const RELAY_CREDENTIAL = "smtp-relay";
 
 export async function fetchRepositories(): Promise<RepositoryView[]> {
   const res = await apiFetch<{ repositories: RepositoryView[] }>("/credentials/repositories/list");

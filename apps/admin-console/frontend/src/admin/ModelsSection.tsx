@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   fetchClusterModels,
+  PROVIDER_APIS,
   providerKeyProperty,
   updateClusterModels,
   type GatewayModel,
@@ -11,6 +12,7 @@ import {
   type ModelSettings,
   type ProviderModel,
 } from "@/api/cluster";
+import { ApiError } from "@/api/client";
 import { fetchCredentials, type CredentialStatus } from "@/api/credentials";
 import "./admin.css";
 import type { TFunction } from "i18next";
@@ -93,7 +95,7 @@ const emptyModel = (): ProviderModel => ({ name: "", model: "" });
 const emptyProvider = (): ModelProvider => ({ name: "", apiBase: "", apiKeyProperty: "", models: [] });
 
 /** The settings as the director takes them: no empty optional left in as an empty string. */
-function cleaned(settings: ModelSettings): ModelSettings {
+export function cleaned(settings: ModelSettings): ModelSettings {
   const text = (v: string | undefined) => (v === undefined || v.trim() === "" ? undefined : v.trim());
   return {
     enabled: settings.enabled,
@@ -112,6 +114,7 @@ function cleaned(settings: ModelSettings): ModelSettings {
     providers: settings.providers.map((p) => ({
       name: p.name.trim(),
       displayName: text(p.displayName),
+      api: p.api && p.api !== "openai" ? p.api : undefined,
       apiBase: p.apiBase.trim(),
       apiKeyProperty: providerKeyProperty(p.name.trim()),
       models: p.models.map((m) => ({
@@ -125,6 +128,40 @@ function cleaned(settings: ModelSettings): ModelSettings {
 }
 
 const MODES = ["chat", "completion", "embedding"];
+
+/**
+ * The fields the director needs and the form leaves empty, keyed the way the
+ * form marks them: "i0.name", "p1.apiBase", "p1.m0.model". A row added and
+ * left blank is caught here, next to its field, instead of coming back from
+ * the director as one sentence about the whole list.
+ */
+export function emptyFields(settings: ModelSettings): Set<string> {
+  const out = new Set<string>();
+  const need = (key: string, v: string) => {
+    if (v.trim() === "") out.add(key);
+  };
+  settings.instances.forEach((i, n) => {
+    need(`i${n}.name`, i.name);
+    need(`i${n}.modelId`, i.modelId);
+  });
+  settings.providers.forEach((p, n) => {
+    need(`p${n}.name`, p.name);
+    need(`p${n}.apiBase`, p.apiBase);
+    p.models.forEach((m, k) => {
+      need(`p${n}.m${k}.name`, m.name);
+      need(`p${n}.m${k}.model`, m.model);
+    });
+  });
+  return out;
+}
+
+/** The director's reason for a refusal, without the request it answered. */
+export function refusalReason(error: unknown): string | undefined {
+  if (error instanceof ApiError && error.detail) {
+    return error.detail.replace(/^invalid model settings: /, "");
+  }
+  return undefined;
+}
 
 export function ModelsSection() {
   const { t } = useTranslation();
@@ -146,11 +183,15 @@ export function ModelsSection() {
   const [draft, setDraft] = useState<ModelSettings | null>(null);
   const [lastCommit, setLastCommit] = useState<string | null>(null);
   const [unchanged, setUnchanged] = useState(false);
+  // Set by a commit that was held back for empty fields; the marks show from
+  // then on, and not while a row is still being filled in for the first time.
+  const [checked, setChecked] = useState(false);
 
   const saveMutation = useMutation({
     mutationFn: (settings: ModelSettings) => updateClusterModels(cleaned(settings)),
     onSuccess: (result) => {
       setDraft(null);
+      setChecked(false);
       setLastCommit(result.commit ?? null);
       setUnchanged(!result.changed);
       void queryClient.invalidateQueries({ queryKey: ["cluster", "models"] });
@@ -175,6 +216,19 @@ export function ModelsSection() {
     saveMutation.reset();
     setDraft(next);
   };
+  const empty = emptyFields(settings);
+  const missing = (key: string) =>
+    checked && empty.has(key) ? <p className="admin-console__field-error">{t("models.required")}</p> : null;
+  const commit = () => {
+    if (!draft) return;
+    if (emptyFields(draft).size > 0) {
+      setChecked(true);
+      return;
+    }
+    saveMutation.mutate(draft);
+  };
+  const reason = saveMutation.isError ? refusalReason(saveMutation.error) : undefined;
+
   const setInstance = (at: number, patch: Partial<ModelInstance>) =>
     change({ ...settings, instances: settings.instances.map((i, n) => (n === at ? { ...i, ...patch } : i)) });
   const setProvider = (at: number, patch: Partial<ModelProvider>) =>
@@ -213,7 +267,9 @@ export function ModelsSection() {
       ) : null}
       {unchanged ? <p className="admin-console__hint">{t("models.nothingToCommit")}</p> : null}
       {saveMutation.isError ? (
-        <p className="admin-console__error">{(saveMutation.error as Error).message || t("models.changeRefused")}</p>
+        <p className="admin-console__error">
+          {reason ? t("models.changeRefusedBecause", { reason }) : t("models.changeRefused")}
+        </p>
       ) : null}
 
       <div className="admin-console__subsection">
@@ -292,6 +348,9 @@ export function ModelsSection() {
       <div className="admin-console__subsection">
         <h3 className="admin-console__subsection-title">{t("models.instances")}</h3>
         <p className="admin-console__hint">{t("models.instancesHint")}</p>
+        {!settings.gpuAcceleration && settings.instances.length > 0 ? (
+          <p className="admin-console__warning">{t("models.instancesWithoutGpu")}</p>
+        ) : null}
         {settings.instances.map((instance, at) => (
           <div className="admin-console__field admin-console__field-row" key={at}>
             <label>
@@ -301,6 +360,7 @@ export function ModelsSection() {
                 value={instance.name}
                 onChange={(e) => setInstance(at, { name: e.target.value })}
               />
+              {missing(`i${at}.name`)}
             </label>
             <label>
               {t("models.modelId")}
@@ -310,6 +370,7 @@ export function ModelsSection() {
                 placeholder={"Qwen/Qwen2.5-7B-Instruct"}
                 onChange={(e) => setInstance(at, { modelId: e.target.value })}
               />
+              {missing(`i${at}.modelId`)}
             </label>
             <div>
               <button
@@ -348,6 +409,7 @@ export function ModelsSection() {
                     maxLength={40}
                     onChange={(e) => setProvider(at, { name: e.target.value })}
                   />
+                  {missing(`p${at}.name`)}
                 </label>
                 <label>
                   {t("models.displayName")}
@@ -367,6 +429,17 @@ export function ModelsSection() {
                     placeholder={"https://"}
                     onChange={(e) => setProvider(at, { apiBase: e.target.value })}
                   />
+                  {missing(`p${at}.apiBase`)}
+                </label>
+                <label>
+                  {t("models.api")}
+                  <select value={provider.api || "openai"} onChange={(e) => setProvider(at, { api: e.target.value })}>
+                    {PROVIDER_APIS.map((api) => (
+                      <option value={api} key={api}>
+                        {api === "mistral" ? t("models.apiMistral") : t("models.apiOpenai")}
+                      </option>
+                    ))}
+                  </select>
                 </label>
                 <label>
                   {t("models.apiKeyProperty")}
@@ -390,6 +463,7 @@ export function ModelsSection() {
                       value={model.name}
                       onChange={(e) => setProviderModel(at, m, { name: e.target.value })}
                     />
+                    {missing(`p${at}.m${m}.name`)}
                   </label>
                   <label>
                     {t("models.upstreamModel")}
@@ -398,6 +472,7 @@ export function ModelsSection() {
                       value={model.model}
                       onChange={(e) => setProviderModel(at, m, { model: e.target.value })}
                     />
+                    {missing(`p${at}.m${m}.model`)}
                   </label>
                   <label>
                     {t("models.maxTokens")}
@@ -465,12 +540,13 @@ export function ModelsSection() {
         </button>
       </div>
 
+      {checked && empty.size > 0 ? <p className="admin-console__error">{t("models.fillOrRemove")}</p> : null}
       <div className="admin-console__form-footer">
         <button
           type="button"
           className="admin-console__btn admin-console__btn--primary"
           disabled={!draft || saveMutation.isPending}
-          onClick={() => draft && saveMutation.mutate(draft)}
+          onClick={commit}
         >
           {saveMutation.isPending ? t("models.committing") : t("models.commit")}
         </button>
@@ -480,6 +556,7 @@ export function ModelsSection() {
           disabled={!draft || saveMutation.isPending}
           onClick={() => {
             saveMutation.reset();
+            setChecked(false);
             setDraft(null);
           }}
         >

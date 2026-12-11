@@ -8,11 +8,14 @@ import {
   NeedsConfirmation,
   saveRepository,
   setCredential,
+  RELAY_CREDENTIAL,
   type ConfirmationRequired,
   type CredentialStatus,
   type RepositoryInput,
   type RepositoryView,
 } from "@/api/credentials";
+import type { SetCredentialResult } from "@/api/credentials";
+import { fetchClusterSettings } from "@/api/cluster";
 import "./admin.css";
 import { Trans, useTranslation } from "react-i18next";
 import { formatDateTime } from "@/lib/format";
@@ -195,13 +198,30 @@ function CredentialCard({
 
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
+  // The mail relay's login is set with the relay itself: one form, and the
+  // console writes the relay to the cluster's settings after the login is
+  // stored and checked against it.
+  const isRelay = credential.name === RELAY_CREDENTIAL;
+  const settings = useQuery({
+    queryKey: ["admin", "cluster-settings"],
+    queryFn: fetchClusterSettings,
+    enabled: isRelay && open,
+  });
+  const current = (path: string) =>
+    settings.data?.settings.find((s) => s.path === path)?.value ?? "";
+  const [relay, setRelay] = useState<{ host: string; port: string } | null>(null);
+  const relayShown = relay ?? { host: current("mail.host"), port: current("mail.port") || "587" };
+  const [relayOutcome, setRelayOutcome] = useState<SetCredentialResult["relay"]>(undefined);
   const mutation = useMutation({
-    mutationFn: (fields: Record<string, string>) => setCredential(credential.name, fields),
-    onSuccess: () => {
+    mutationFn: (fields: Record<string, string>) =>
+      setCredential(credential.name, fields, isRelay ? relayShown : undefined),
+    onSuccess: (answer) => {
       // Clear immediately: a submitted value has no reason to stay in component
       // state, where a later render could put it somewhere it does not belong.
       setValues({});
-      setOpen(false);
+      setRelay(null);
+      setRelayOutcome(answer?.relay);
+      setOpen(answer?.relay?.status === "failed");
       onSaved();
     },
   });
@@ -260,6 +280,21 @@ function CredentialCard({
           <p className="admin-console__card-meta">{credential.reason}</p>
         ) : null}
 
+        {relayOutcome?.status === "written" ? (
+          <p className="admin-console__success">
+            {t("credentials.relayWritten", { host: relayOutcome.host, port: relayOutcome.port })}
+          </p>
+        ) : null}
+        {relayOutcome?.status === "failed" ? (
+          <p className="admin-console__error">
+            {t("credentials.relayFailed", {
+              host: relayOutcome.host,
+              port: relayOutcome.port,
+              detail: String(relayOutcome.detail ?? ""),
+            })}
+          </p>
+        ) : null}
+
         {credential.setBy ? (
           <p className="admin-console__card-meta">
             {credential.updatedAt
@@ -289,6 +324,33 @@ function CredentialCard({
           }}
         >
           <div className="admin-console__stack">
+            {isRelay ? (
+              <>
+                <label className="admin-console__label">
+                  <span className="admin-console__label-text">{t("credentials.relayHost")}</span>
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    required
+                    value={relayShown.host}
+                    placeholder={"smtp.example.org"}
+                    onChange={(event) => setRelay({ ...relayShown, host: event.target.value.trim() })}
+                  />
+                </label>
+                <label className="admin-console__label">
+                  <span className="admin-console__label-text">{t("credentials.relayPort")}</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={relayShown.port}
+                    placeholder={"587"}
+                    onChange={(event) => setRelay({ ...relayShown, port: event.target.value.trim() })}
+                  />
+                </label>
+                <p className="admin-console__hint">{t("credentials.relayHint")}</p>
+              </>
+            ) : null}
             {credential.fields.map((field) => {
               const fieldError = fieldErrors[field.key];
               return (
