@@ -484,7 +484,7 @@ async def pending_admin_invitations(
 # --- The cluster roles held by name (iam.md 1.1c) ----------------------------
 #
 # Who holds a cluster role by name is declared on the Cluster claim: an
-# account of a tenant's realm, by its subject there, with a reason and an
+# account of a tenant's realm, by its subject there, with an optional reason and an
 # optional expiry. The holder signs in to their own tenant. The director
 # commits the choice (can_configure) and answers who holds what (can_audit);
 # the registrar answers who could: the platform tenant's people and every
@@ -518,8 +518,8 @@ async def set_role_holder(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     """An account of a tenant's realm holds the role: one commit to the
-    claim. The body carries the login, the address shown for it, the
-    reason and an optional expiry."""
+    claim. The body carries the login, the address shown for it, and an
+    optional reason and expiry."""
     return await director.forward(
         settings,
         "PUT",

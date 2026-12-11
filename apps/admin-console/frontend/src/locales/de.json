@@ -1413,6 +1413,7 @@
     "person": "Person",
     "scope": "Geltungsbereich",
     "scopeIs": "Die Rolle gilt für:",
+    "reasonOptional": "Begründung (optional)",
     "expiresOptional": "Bis (optional)",
     "expiresRequired": "Bis",
     "breakGlassHint": "Break-glass erlaubt, die Zulassungseinstellungen des Clusters zu ändern und die Konfiguration direkt zu bearbeiten. Die Rolle muss enden: Der Operator entzieht sie zum angegebenen Zeitpunkt, und jede Vergabe wird im Audit-Log festgehalten.",

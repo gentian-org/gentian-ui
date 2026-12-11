@@ -1413,6 +1413,7 @@
     "person": "Person",
     "scope": "Scope",
     "scopeIs": "The role applies to:",
+    "reasonOptional": "Reason (optional)",
     "expiresOptional": "Until (optional)",
     "expiresRequired": "Until",
     "breakGlassHint": "Break-glass lets its holder change the cluster's admission settings and edit raw configuration. It has to end: the operator takes it away at the time given, and every grant is recorded in the audit log.",
