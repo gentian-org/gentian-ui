@@ -370,10 +370,12 @@ export function InstallDialog({
           />
         </p>
 
-        <h4 className="admin-console__group-title">{t("catalogue.installWho")}</h4>
-        <p className="admin-console__hint">{t("catalogue.installWhoBody")}</p>
-        <PositionChecklist own={own} selected={selected} disabled={pending || positions.isLoading} onChange={setChosen} />
-        {positions.isError ? <p className="admin-console__hint">{t("catalogue.installOwnPositionsUnread")}</p> : null}
+        <div className="admin-console__install-part">
+          <h4 className="admin-console__group-title">{t("catalogue.installWho")}</h4>
+          <p className="admin-console__hint">{t("catalogue.installWhoBody")}</p>
+          <PositionChecklist own={own} selected={selected} disabled={pending || positions.isLoading} onChange={setChosen} />
+          {positions.isError ? <p className="admin-console__hint">{t("catalogue.installOwnPositionsUnread")}</p> : null}
+        </div>
 
         <InstallAsks
           asks={asks}
@@ -434,7 +436,7 @@ export function InstallAsks({
   const { t } = useTranslation();
   if (asks.length === 0) return null;
   return (
-    <div className="admin-console__asks">
+    <div className="admin-console__install-part">
       <h4 className="admin-console__group-title">{t("catalogue.asksTitle")}</h4>
       <p className="admin-console__hint">{t("catalogue.asksLead")}</p>
       <ul className="admin-console__asks-list">
@@ -446,7 +448,7 @@ export function InstallAsks({
             ) : (
               t("catalogue.asksByAddress")
             )}
-            {ask.reason ? <span className="admin-console__choice-desc">{ask.reason}</span> : null}
+            {ask.reason ? <span className="admin-console__hint">{ask.reason}</span> : null}
           </li>
         ))}
       </ul>
@@ -493,7 +495,7 @@ export function InstallIntegrations({
   const { t } = useTranslation();
   if (integrations.length === 0) return null;
   return (
-    <div className="admin-console__asks">
+    <div className="admin-console__install-part">
       <h4 className="admin-console__group-title">{t("catalogue.consumesTitle")}</h4>
       <p className="admin-console__hint">{t("catalogue.consumesLead")}</p>
       <ul className="admin-console__asks-list">
@@ -505,7 +507,7 @@ export function InstallIntegrations({
               values={{ contract: ask.contract, provider: ask.provider, capabilities: ask.capabilities.join(", ") }}
               components={mono}
             />
-            {ask.asPerson ? <span className="admin-console__choice-desc">{t("catalogue.consumesAsPerson")}</span> : null}
+            {ask.asPerson ? <span className="admin-console__hint">{t("catalogue.consumesAsPerson")}</span> : null}
           </li>
         ))}
       </ul>

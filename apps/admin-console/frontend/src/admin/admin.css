@@ -910,21 +910,49 @@
   color: var(--gtn-ink-3);
 }
 
-.admin-console__asks {
-  margin-top: 1rem;
+/* One part of the install dialog: who gets the app, its outbound access, its
+   integrations. Each is a heading, what it means and what is chosen, one even
+   step apart, and the parts are set apart by a rule. The dialog body's own gap
+   spaces the parts, so nothing in them carries an outer margin of its own:
+   the group title's, the checkbox's and the table's padding are taken back
+   here, and the checkboxes line up with the text above them. */
+.admin-console__install-part {
+  display: grid;
+  gap: 0.5rem;
   padding-top: 1rem;
   border-top: 1px solid var(--gtn-border);
 }
 
+.admin-console__install-part > .admin-console__group-title,
+.admin-console__install-part .admin-console__checkbox {
+  margin: 0;
+}
+
+.admin-console__install-part .admin-console__table th,
+.admin-console__install-part .admin-console__table td {
+  padding: 0.375rem 0;
+}
+
+/* The rule under the part's last row would sit just above the next part's. */
+.admin-console__install-part .admin-console__table tbody tr:last-child > td {
+  border-bottom: none;
+}
+
 .admin-console__asks-list {
-  margin: 0.5rem 0 0.75rem;
+  margin: 0;
   padding-left: 1.1rem;
+  list-style: disc;
   font-size: 0.875rem;
   line-height: 1.5;
 }
 
 .admin-console__asks-list li + li {
-  margin-top: 0.4rem;
+  margin-top: 0.375rem;
+}
+
+/* What the profile says of a request, on its own line under it. */
+.admin-console__asks-list .admin-console__hint {
+  display: block;
 }
 
 .admin-console__choice-extra {
@@ -1628,6 +1656,12 @@
   margin: 0;
   font-size: 1rem;
   font-weight: 700;
+}
+
+/* An identifier in a title is set in proportion to the title, not at the
+   fixed size the mono class gives it in running text. */
+.admin-console__dialog-title .admin-console__mono {
+  font-size: 0.9em;
 }
 
 .admin-console__dialog-footer {
