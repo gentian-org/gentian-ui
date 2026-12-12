@@ -283,6 +283,25 @@
   color: var(--gtn-ink-1);
 }
 
+/* A choice made in a row (an app's update mode). The base reset takes a
+   select's border away, which left only a chevron far off at the cell's
+   edge; this gives it the small box the days input beside a checkbox has. */
+.admin-console__table select {
+  max-width: 100%;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--gtn-border-strong);
+  border-radius: var(--gtn-r1);
+  font: inherit;
+  color: var(--gtn-ink-1);
+  background: var(--gtn-paper-3);
+}
+
+.admin-console__table select:focus-visible {
+  outline: none;
+  border-color: var(--gtn-400);
+  box-shadow: var(--gtn-focus-ring);
+}
+
 .admin-console__table-wrap {
   overflow-x: auto;
   border: 1px solid var(--gtn-border);
@@ -726,6 +745,15 @@
   margin-bottom: 0.5rem;
 }
 
+/* A form spaces its fields by its grid gap; a fieldset is no grid, and its
+   fields followed one another with no space at all, so a field's hint ran
+   into the next field's caption and read as part of it. A field in a
+   fieldset is set apart from what is next to it by the form's own gap. */
+.admin-console__fieldset > :not(legend) + .admin-console__field,
+.admin-console__fieldset > .admin-console__field + * {
+  margin-top: 0.75rem;
+}
+
 .admin-console__checkbox {
   display: flex;
   align-items: center;
@@ -760,6 +788,16 @@
   gap: 0.75rem;
 }
 
+/* A cell that holds only a button (Remove, Give) has no caption, so it lines
+   up with the boxes beside it rather than with their captions. */
+.admin-console__field-row > :has(> .admin-console__btn:only-child) {
+  align-self: end;
+}
+
+/* The text a person types is set at the console's body size, whatever wraps
+   it. Inheriting it let the control take its wrapper's: 1rem beside a caption,
+   the caption's small bold type inside a label that is styled as one, and
+   0.875rem in a table cell -- three sizes for one kind of box. */
 .admin-console__field input,
 .admin-console__field select,
 .admin-console__field textarea {
@@ -768,6 +806,8 @@
   border: 1px solid var(--gtn-border-strong);
   border-radius: var(--gtn-r1);
   font: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
   color: var(--gtn-ink-1);
   background: var(--gtn-paper-3);
 }
@@ -786,6 +826,22 @@
 .admin-console__field input[type="radio"] {
   width: auto;
   padding: 0;
+}
+/* The same for a labeled control inside a field: its label-text is the
+   caption, so the label itself keeps the body's type rather than the
+   caption's, which its hint and control would otherwise inherit. */
+.admin-console__field .admin-console__label {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: inherit;
+}
+
+/* Several labeled controls in one field (a mail's subject and text, a
+   consent's name, version and wording) and a button after them are spaced
+   apart, not stacked edge to edge. */
+.admin-console__field > .admin-console__label + .admin-console__label,
+.admin-console__field > .admin-console__label + .admin-console__btn {
+  margin-top: 0.5rem;
 }
 
 .admin-console__field textarea {
@@ -962,6 +1018,14 @@
   line-height: 1.5;
 }
 
+/* A plain list in running text: in a warning, or in a dialog naming the
+   apps it acts on. The base reset takes a list's bullets and indent away. */
+.admin-console__list {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
 .admin-console__asks-list li + li {
   margin-top: 0.375rem;
 }
@@ -1080,6 +1144,30 @@
   padding: 1rem 0;
   color: var(--gtn-ink-4);
   font-size: 0.875rem;
+}
+
+/* A few facts, each a caption and its value on one line: what a release
+   declares and runs, a build key's repository and fingerprint, a budget. */
+.admin-console__facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.375rem 1.5rem;
+  align-items: baseline;
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+}
+
+.admin-console__facts dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--gtn-ink-3);
+}
+
+.admin-console__facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--gtn-ink-1);
 }
 
 /* ── Danger zone ─────────────────────────────────────────────────────────── */
@@ -1211,6 +1299,7 @@
   flex: 1;
   padding: 0.5rem 0.6rem;
   font: inherit;
+  font-size: 0.875rem;
   background: transparent;
 }
 
@@ -1227,7 +1316,9 @@
 
 .admin-console__form-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 0.5rem;
   margin-top: 1rem;
 }
 
@@ -1523,6 +1614,7 @@
   border: 1px solid var(--gtn-border-strong);
   border-radius: var(--gtn-r1);
   font: inherit;
+  font-size: 0.875rem;
   background: var(--gtn-paper-3);
   color: var(--gtn-ink-1);
 }
@@ -1701,7 +1793,6 @@
   border: 1px solid var(--gtn-border);
   border-radius: var(--gtn-r2);
   background: var(--gtn-paper-1);
-  font-size: 0.8rem;
   white-space: pre;
 }
 
@@ -1808,6 +1899,7 @@ fieldset.admin-console__choices > legend {
 .admin-console__access-list {
   margin: 0.25rem 0 0;
   padding-left: 1.25rem;
+  list-style: disc;
 }
 
 .admin-console__access-list li {
@@ -1872,6 +1964,22 @@ fieldset.admin-console__choices > legend {
 }
 
 .admin-console__grid-cell input {
+  margin: 0;
+}
+
+/* On a position's page the matrix sits in a form field, whose caption rule
+   for every label turned each chip into a block in the caption's small bold
+   type, one under the other and as wide as the cell. A chip keeps its own
+   look there, as it has on a member's page. */
+.admin-console__field .admin-console__grid-cell {
+  display: inline-flex;
+  margin-bottom: 0.0625rem;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+.admin-console__field .admin-console__role-grid-center .admin-console__grid-cell {
   margin: 0;
 }
 

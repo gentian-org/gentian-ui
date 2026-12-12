@@ -399,7 +399,7 @@ export function ModelsSection() {
         <div className="admin-console__cards">
         {settings.providers.map((provider, at) => (
           <div className="admin-console__card" key={at}>
-            <div className="admin-console__card-main">
+            <div className="admin-console__card-main admin-console__form-grid">
               <div className="admin-console__field admin-console__field-row">
                 <label>
                   {t("models.providerName")}

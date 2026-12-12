@@ -149,7 +149,7 @@ export function RoleHoldersSection({ canEdit }: { canEdit: boolean }) {
       {ROLES.map((r) => {
         const ofRole = holders.filter((h) => h.role === r);
         return (
-          <div key={r}>
+          <div key={r} className="admin-console__subsection">
             <h3 className="admin-console__subsection-title">{t(`clusterRoles.role_${r}`, { defaultValue: r })}</h3>
             {ofRole.length === 0 ? (
               <p className="admin-console__empty">
@@ -218,46 +218,48 @@ export function RoleHoldersSection({ canEdit }: { canEdit: boolean }) {
         );
       })}
 
-      <h3 className="admin-console__subsection-title">{t("clusterRoles.grantedTitle")}</h3>
-      {grantsQuery.isLoading ? (
-        <p className="admin-console__loading">{t("clusterRoles.grantedLoading")}</p>
-      ) : grantsQuery.isError ? (
-        <p className="admin-console__empty">{t("clusterRoles.grantedUnavailable")}</p>
-      ) : grants.length === 0 ? (
-        <p className="admin-console__empty">{t("clusterRoles.grantedNone")}</p>
-      ) : (
-        <div className="admin-console__table-wrap">
-          <table className="admin-console__table">
-            <thead>
-              <tr>
-                <th>{t("clusterRoles.tenant")}</th>
-                <th>{t("clusterRoles.app")}</th>
-                <th>{t("clusterRoles.exception")}</th>
-                <th>{t("clusterRoles.reason")}</th>
-                <th>{t("clusterRoles.approvedBy")}</th>
-                <th>{t("clusterRoles.approvedAt")}</th>
-                <th>{t("clusterRoles.expires")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {grants.map((g) => (
-                <tr key={`${g.tenant}/${g.install}/${g.privilege}`}>
-                  <td className="admin-console__mono">{g.tenant}</td>
-                  <td className="admin-console__mono">{g.install}</td>
-                  <td className="admin-console__mono">{g.privilege}</td>
-                  <td>{g.reason}</td>
-                  <td className="admin-console__mono">{g.approver}</td>
-                  <td>{g.approvedAt ? formatDateTime(g.approvedAt) : "—"}</td>
-                  <td>{g.expiresAt ? formatDateTime(g.expiresAt) : "—"}</td>
+      <div className="admin-console__subsection">
+        <h3 className="admin-console__subsection-title">{t("clusterRoles.grantedTitle")}</h3>
+        {grantsQuery.isLoading ? (
+          <p className="admin-console__loading">{t("clusterRoles.grantedLoading")}</p>
+        ) : grantsQuery.isError ? (
+          <p className="admin-console__empty">{t("clusterRoles.grantedUnavailable")}</p>
+        ) : grants.length === 0 ? (
+          <p className="admin-console__empty">{t("clusterRoles.grantedNone")}</p>
+        ) : (
+          <div className="admin-console__table-wrap">
+            <table className="admin-console__table">
+              <thead>
+                <tr>
+                  <th>{t("clusterRoles.tenant")}</th>
+                  <th>{t("clusterRoles.app")}</th>
+                  <th>{t("clusterRoles.exception")}</th>
+                  <th>{t("clusterRoles.reason")}</th>
+                  <th>{t("clusterRoles.approvedBy")}</th>
+                  <th>{t("clusterRoles.approvedAt")}</th>
+                  <th>{t("clusterRoles.expires")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {grants.map((g) => (
+                  <tr key={`${g.tenant}/${g.install}/${g.privilege}`}>
+                    <td className="admin-console__mono">{g.tenant}</td>
+                    <td className="admin-console__mono">{g.install}</td>
+                    <td className="admin-console__mono">{g.privilege}</td>
+                    <td>{g.reason}</td>
+                    <td className="admin-console__mono">{g.approver}</td>
+                    <td>{g.approvedAt ? formatDateTime(g.approvedAt) : "—"}</td>
+                    <td>{g.expiresAt ? formatDateTime(g.expiresAt) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {canEdit ? (
-        <>
+        <div className="admin-console__subsection">
           <h3 className="admin-console__subsection-title">{t("clusterRoles.add")}</h3>
           {candidatesQuery.isLoading ? (
             <p className="admin-console__loading">{t("clusterRoles.loadingCandidates")}</p>
@@ -373,7 +375,7 @@ export function RoleHoldersSection({ canEdit }: { canEdit: boolean }) {
               </div>
             </form>
           )}
-        </>
+        </div>
       ) : null}
     </section>
   );

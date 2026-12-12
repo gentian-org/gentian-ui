@@ -1714,7 +1714,7 @@ function PurgeOutcomeNotice({
         {notExamined.length > 0 ? (
           <>
             <p>{t("apps.purgeNotExamined")}</p>
-            <ul>
+            <ul className="admin-console__list">
               {notExamined.map((kind) => (
                 <li key={kind}>{kindWord(t, kind)}</li>
               ))}
@@ -1907,7 +1907,7 @@ export function PurgeDialog({
           {single ? null : (
             <>
               <p className="admin-console__lead">{t("apps.purgeBatchProgress", { done: done.length, count })}</p>
-              <ul>
+              <ul className="admin-console__list">
                 {apps.map((name, i) => (
                   <li key={name}>
                     <span className="admin-console__mono">{name}</span>{" "}
@@ -1946,7 +1946,7 @@ export function PurgeDialog({
             )}
           </p>
           {single ? null : (
-            <ul>
+            <ul className="admin-console__list">
               {apps.map((name) => (
                 <li key={name} className="admin-console__mono">
                   {name}

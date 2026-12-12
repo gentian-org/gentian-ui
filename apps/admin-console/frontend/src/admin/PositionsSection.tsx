@@ -14,6 +14,7 @@ import {
   type TenantPosition,
 } from "@/api/admin";
 import { PositionAccessView } from "./AccessSection";
+import { Checklist } from "./Checklist";
 import { PositionRoleGrid } from "./PositionRoleGrid";
 import { allPositions, positionLabel } from "./positionLabels";
 import "./admin.css";
@@ -279,18 +280,17 @@ function PositionDeclaration({
       <div className="admin-console__field">
         <span>{t("positions.includes")}</span>
         <p className="admin-console__hint">{t("positions.includesHint")}</p>
-        {includable.map((other) => (
-          <label key={other.name} className="admin-console__checklist-row">
-            <input
-              type="checkbox"
-              checked={includes.includes(other.name)}
-              onChange={(e) =>
-                setIncludes(e.target.checked ? [...includes, other.name] : includes.filter((n) => n !== other.name))
-              }
-            />{" "}
-            {other.label}
-          </label>
-        ))}
+        <Checklist
+          id={`p-includes-${name}`}
+          items={includable.map((other) => ({
+            key: other.name,
+            label: other.label,
+            section: other.shipped ? "shipped" : "own",
+          }))}
+          selected={new Set(includes)}
+          sectionLabel={(kind) => t(`members.positionKind_${kind}`)}
+          onToggle={(other, on) => setIncludes(on ? [...includes, other] : includes.filter((n) => n !== other))}
+        />
       </div>
 
       <PositionRoleGrid name={name} own={own} roles={roles} onChange={setRoles} />

@@ -372,6 +372,7 @@
     "publishScopedBroadcastsToWorkspace": "Gezielte Rundnachrichten an Mitglieder des Arbeitsbereichs veröffentlichen. Zustellung in den Benachrichtigungseingang der Shell (v1 — noch keine externen E-Mail- oder Chat-Empfänger).",
     "published": "Benachrichtigung veröffentlicht.",
     "published2": "Veröffentlicht",
+    "publishedTitle": "Veröffentlichte Benachrichtigungen",
     "publisher": "Veröffentlicht von",
     "refresh": "Aktualisieren",
     "severity": "Dringlichkeit",

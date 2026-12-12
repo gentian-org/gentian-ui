@@ -279,7 +279,7 @@ export function SignUpSection({ tenant }: { tenant: string }) {
         <fieldset className="admin-console__fieldset">
           <legend>{t("signUp.texts")}</legend>
           <p className="admin-console__hint">{t("signUp.textsHint")}</p>
-          <div className="admin-console__field" role="group" aria-label={t("signUp.language")}>
+          <div className="admin-console__toggle-group" role="group" aria-label={t("signUp.language")}>
             {SIGN_UP_LANGUAGES.map((code) => (
               <button
                 key={code}

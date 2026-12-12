@@ -125,19 +125,20 @@ export function NotificationsSection({ tenant, isPlatformAdmin }: NotificationsS
 
   return (
     <section>
-      <div className="admin-console__toolbar">
-        <h2 className="admin-console__section-title">
-          {t("notifications.notifications")}</h2>
+      <header className="admin-console__section-head">
+        <div>
+          <h2 className="admin-console__section-title">
+            {t("notifications.notifications")}</h2>
+          <p className="admin-console__lead">
+            {t("notifications.publishScopedBroadcastsToWorkspace")}</p>
+        </div>
         <button
           type="button"
           className="admin-console__btn"
           onClick={() => notificationsQuery.refetch()}
         >
           {t("notifications.refresh")}</button>
-      </div>
-
-      <p className="admin-console__hint" style={{ marginBottom: "1rem" }}>
-        {t("notifications.publishScopedBroadcastsToWorkspace")}</p>
+      </header>
 
       {error && <p className="admin-console__error">{error}</p>}
       {loadError && <p className="admin-console__error">{loadError}</p>}
@@ -232,39 +233,41 @@ export function NotificationsSection({ tenant, isPlatformAdmin }: NotificationsS
         </button>
       </form>
 
-      <h3 className="admin-console__subtitle" style={{ marginTop: "2rem" }}>
-        {t("notifications.published")}</h3>
-      {notifications.length === 0 ? (
-        <p className="admin-console__hint">{t("notifications.noNotificationsPublishedForThis")}</p>
-      ) : (
-        <table className="admin-console__table">
-          <thead>
-            <tr>
-              <th>{t("notifications.published2")}</th>
-              <th>{t("notifications.title2")}</th>
-              <th>{t("notifications.severity2")}</th>
-              <th>{t("notifications.audience2")}</th>
-              <th>{t("notifications.publisher")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {notifications.map((notification) => (
-              <tr key={notification.id}>
-                <td>{formatPublishedAt(notification.publishedAt)}</td>
-                <td>
-                  <strong>{notification.title}</strong>
-                  <div className="admin-console__mono" style={{ marginTop: "0.25rem" }}>
-                    {notification.body}
-                  </div>
-                </td>
-                <td>{notification.severity}</td>
-                <td>{audienceLabel(notification.audience, own, t)}</td>
-                <td>{notification.publisher}</td>
+      <div className="admin-console__subsection">
+        <h3 className="admin-console__subtitle">
+          {t("notifications.publishedTitle")}</h3>
+        {notifications.length === 0 ? (
+          <p className="admin-console__hint">{t("notifications.noNotificationsPublishedForThis")}</p>
+        ) : (
+          <table className="admin-console__table">
+            <thead>
+              <tr>
+                <th>{t("notifications.published2")}</th>
+                <th>{t("notifications.title2")}</th>
+                <th>{t("notifications.severity2")}</th>
+                <th>{t("notifications.audience2")}</th>
+                <th>{t("notifications.publisher")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+            </thead>
+            <tbody>
+              {notifications.map((notification) => (
+                <tr key={notification.id}>
+                  <td>{formatPublishedAt(notification.publishedAt)}</td>
+                  <td>
+                    <strong>{notification.title}</strong>
+                    <div className="admin-console__mono" style={{ marginTop: "0.25rem" }}>
+                      {notification.body}
+                    </div>
+                  </td>
+                  <td>{notification.severity}</td>
+                  <td>{audienceLabel(notification.audience, own, t)}</td>
+                  <td>{notification.publisher}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
     </section>
   );
 }
