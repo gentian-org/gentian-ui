@@ -57,7 +57,8 @@ export function useMatrixRows() {
  * Roles as a matrix: one row per thing (the tenant, every installed app, its
  * add-ons under it), columns User and Admin, and the roles an app declares in
  * the last column. Each cell is colored by how it is held; its title says
- * why. Without `onToggle` it only shows.
+ * why. Without `onToggle` it only shows. `withoutAdmin` leaves the Admin
+ * column out, for something that never holds it.
  */
 export function RoleMatrix({
   rows,
@@ -66,13 +67,15 @@ export function RoleMatrix({
   onToggle,
   busy,
   legend,
+  withoutAdmin,
 }: {
   rows: GridRow[];
   declaredOf: Map<string, string[]>;
   cell: (row: GridRow, role: string) => Cell;
   onToggle?: (row: GridRow, role: string, checked: boolean) => void;
   busy?: boolean;
-  legend: { own: string; inherited: string; implied?: string; pending?: string };
+  legend: { own: string; inherited?: string; implied?: string; pending?: string };
+  withoutAdmin?: boolean;
 }) {
   const { t } = useTranslation();
   const box = (row: GridRow, role: string, text?: string) => {
@@ -107,7 +110,11 @@ export function RoleMatrix({
     <>
       <p className="admin-console__access-legend">
         <span className="admin-console__access-swatch admin-console__access-swatch--own" /> {legend.own}
-        <span className="admin-console__access-swatch admin-console__access-swatch--inherited" /> {legend.inherited}
+        {legend.inherited ? (
+          <>
+            <span className="admin-console__access-swatch admin-console__access-swatch--inherited" /> {legend.inherited}
+          </>
+        ) : null}
         {legend.implied ? (
           <>
             <span className="admin-console__access-swatch admin-console__access-swatch--implied" /> {legend.implied}
@@ -124,14 +131,14 @@ export function RoleMatrix({
           <colgroup>
             <col className="admin-console__role-grid-thing" />
             <col className="admin-console__role-grid-box" />
-            <col className="admin-console__role-grid-box" />
+            {withoutAdmin ? null : <col className="admin-console__role-grid-box" />}
             <col />
           </colgroup>
           <thead>
             <tr>
               <th>{t("positions.gridThing")}</th>
               <th className="admin-console__role-grid-center">{t("positions.gridUser")}</th>
-              <th className="admin-console__role-grid-center">{t("positions.gridAdmin")}</th>
+              {withoutAdmin ? null : <th className="admin-console__role-grid-center">{t("positions.gridAdmin")}</th>}
               <th>{t("positions.gridOther")}</th>
             </tr>
           </thead>
@@ -143,7 +150,7 @@ export function RoleMatrix({
                   {row.label}
                 </td>
                 <td className="admin-console__role-grid-center">{box(row, "user")}</td>
-                <td className="admin-console__role-grid-center">{box(row, "admin")}</td>
+                {withoutAdmin ? null : <td className="admin-console__role-grid-center">{box(row, "admin")}</td>}
                 <td>{(declaredOf.get(row.profile) ?? []).map((role) => box(row, role, role))}</td>
               </tr>
             ))}

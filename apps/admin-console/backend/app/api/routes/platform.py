@@ -273,6 +273,65 @@ async def remove_position(
     )
 
 
+# --- A tenant's teams ---------------------------------------------------------
+#
+# What a team is -- its title and the roles its members hold on apps -- is
+# declared at the director, which commits it. Who is in a team and who leads
+# it is given at the registrar (people.py).
+
+
+def _teams_path(settings: Settings, tenant: str | None, name: str | None = None) -> str:
+    path = f"/v1/tenants/{tenant or settings.tenant_id}/teams"
+    return path if name is None else f"{path}/{quote(name, safe='')}"
+
+
+@router.get("/teams")
+async def teams(
+    tenant: str | None = Query(default=None),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """The teams the tenant declares."""
+    return await director.forward(
+        settings, "GET", _teams_path(settings, tenant), bearer_of(credentials)
+    )
+
+
+@router.put("/teams/{name}")
+async def set_team(
+    name: str,
+    payload: dict = Body(...),
+    tenant: str | None = Query(default=None),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Declare one of the tenant's teams, new or changed."""
+    body = {k: payload[k] for k in ("title", "description", "roles") if k in payload}
+    return await director.forward(
+        settings,
+        "PUT",
+        _teams_path(settings, tenant, name),
+        bearer_of(credentials),
+        json_body=body,
+    )
+
+
+@router.delete("/teams/{name}")
+async def remove_team(
+    name: str,
+    tenant: str | None = Query(default=None),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Take one team out of the tenant's declaration."""
+    return await director.forward(
+        settings, "DELETE", _teams_path(settings, tenant, name), bearer_of(credentials)
+    )
+
+
 # --- The access page: what a person, a position or an app holds --------------
 #
 # Three reads of the rights store, the usher's, under `can_manage_users`. The

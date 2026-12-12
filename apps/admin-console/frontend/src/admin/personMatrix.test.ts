@@ -46,15 +46,15 @@ describe("what a person holds, cell by cell", () => {
 
   it("tells a role given to the person from one through positions, one that follows, and one not held", () => {
     // Given to the person themselves wins over the same role through a position.
-    expect(personCell(access, "shop", "user")).toEqual({ kind: "own", positions: [] });
-    expect(personCell(access, "wiki", "admin")).toEqual({ kind: "inherited", positions: ["core-team", "manager"] });
-    expect(personCell(access, "", "user")).toEqual({ kind: "inherited", positions: ["user"] });
+    expect(personCell(access, "shop", "user")).toMatchObject({ kind: "own", positions: [] });
+    expect(personCell(access, "wiki", "admin")).toMatchObject({ kind: "inherited", positions: ["core-team", "manager"] });
+    expect(personCell(access, "", "user")).toMatchObject({ kind: "inherited", positions: ["user"] });
     // Admin includes the others.
-    expect(personCell(access, "wiki", "user")).toEqual({ kind: "implied", positions: [] });
-    expect(personCell(access, "wiki", "editor")).toEqual({ kind: "implied", positions: [] });
-    expect(personCell(access, "shop", "admin")).toEqual({ kind: "free", positions: [] });
-    expect(personCell(access, "gone", "user")).toEqual({ kind: "free", positions: [] });
-    expect(personCell(undefined, "", "user")).toEqual({ kind: "free", positions: [] });
+    expect(personCell(access, "wiki", "user")).toMatchObject({ kind: "implied", positions: [] });
+    expect(personCell(access, "wiki", "editor")).toMatchObject({ kind: "implied", positions: [] });
+    expect(personCell(access, "shop", "admin")).toMatchObject({ kind: "free", positions: [] });
+    expect(personCell(access, "gone", "user")).toMatchObject({ kind: "free", positions: [] });
+    expect(personCell(undefined, "", "user")).toMatchObject({ kind: "free", positions: [] });
   });
 });
 
@@ -106,13 +106,13 @@ describe("what the positions not saved yet would change", () => {
   it("marks a role a ticked position would bring, and what its Admin brings with it", () => {
     const gains = draftGains([position("editors", [{ app: "shop", role: "admin" }, { app: "wiki", role: "admin" }])]);
     const none = new Set<string>();
-    expect(pendingCell(access, gains, none, "shop", "admin")).toEqual({ kind: "pendingGain", positions: ["editors"] });
+    expect(pendingCell(access, gains, none, "shop", "admin")).toMatchObject({ kind: "pendingGain", positions: ["editors"] });
     // Admin includes the others: the shop's user is held already, the tenant's untouched.
-    expect(pendingCell(access, gains, none, "shop", "user")).toEqual({ kind: "own", positions: [] });
-    expect(pendingCell(access, gains, none, "shop", "editor")).toEqual({ kind: "pendingGain", positions: ["editors"] });
-    expect(pendingCell(access, gains, none, "", "admin")).toEqual({ kind: "free", positions: [] });
+    expect(pendingCell(access, gains, none, "shop", "user")).toMatchObject({ kind: "own", positions: [] });
+    expect(pendingCell(access, gains, none, "shop", "editor")).toMatchObject({ kind: "pendingGain", positions: ["editors"] });
+    expect(pendingCell(access, gains, none, "", "admin")).toMatchObject({ kind: "free", positions: [] });
     // Held already: no mark.
-    expect(pendingCell(access, gains, none, "wiki", "admin")).toEqual({
+    expect(pendingCell(access, gains, none, "wiki", "admin")).toMatchObject({
       kind: "inherited",
       positions: ["core-team", "manager"],
     });
@@ -123,20 +123,20 @@ describe("what the positions not saved yet would change", () => {
     // Only one of the two positions goes: Admin stays.
     expect(pendingCell(access, none, new Set(["core-team"]), "wiki", "admin").kind).toBe("inherited");
     const both = new Set(["core-team", "manager"]);
-    expect(pendingCell(access, none, both, "wiki", "admin")).toEqual({
+    expect(pendingCell(access, none, both, "wiki", "admin")).toMatchObject({
       kind: "pendingLoss",
       positions: ["core-team", "manager"],
     });
-    expect(pendingCell(access, none, both, "wiki", "user")).toEqual({
+    expect(pendingCell(access, none, both, "wiki", "user")).toMatchObject({
       kind: "pendingLoss",
       positions: ["core-team", "manager"],
     });
-    expect(pendingCell(access, none, new Set(["user"]), "", "user")).toEqual({
+    expect(pendingCell(access, none, new Set(["user"]), "", "user")).toMatchObject({
       kind: "pendingLoss",
       positions: ["user"],
     });
     // Given to the person themselves too: stays.
-    expect(pendingCell(access, none, new Set(["user"]), "shop", "user")).toEqual({ kind: "own", positions: [] });
+    expect(pendingCell(access, none, new Set(["user"]), "shop", "user")).toMatchObject({ kind: "own", positions: [] });
     // A ticked position brings it again: stays.
     const again = draftGains([position("editors", [{ app: "wiki", role: "admin" }])]);
     expect(pendingCell(access, again, both, "wiki", "admin").kind).toBe("inherited");

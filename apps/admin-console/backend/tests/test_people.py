@@ -440,3 +440,47 @@ def test_an_invitation_carries_its_positions(monkeypatch):
         headers={"Authorization": "Bearer t"},
     )
     assert seen["json"]["positions"] == ["sales-manager"]
+
+
+def test_a_place_in_a_team_is_given_and_taken_at_the_registrar(monkeypatch):
+    """A place in a team, and leading it, are assignments like a position:
+    the registrar's to change, relayed with their own fields only."""
+    client = TestClient(_app(_settings()))
+    base = "http://registrar.test:8080/v1/tenants"
+    auth = {"Authorization": "Bearer t"}
+
+    seen: dict = {}
+    _fake_client(monkeypatch, {"changed": True, "team": "crm"}, seen)
+    client.post(
+        "/api/v1/admin/people/give",
+        json={"person": "u1", "team": "crm", "tenant": "other"},
+        headers=auth,
+    )
+    assert seen["url"] == f"{base}/platform/actions/give"
+    assert seen["json"] == {"person": "u1", "team": "crm"}
+
+    seen = {}
+    _fake_client(monkeypatch, {"changed": True, "team": "crm", "lead": True}, seen)
+    client.post(
+        "/api/v1/admin/people/take?tenant=acme",
+        json={"person": "u1", "team": "crm", "lead": True},
+        headers=auth,
+    )
+    assert seen["url"] == f"{base}/acme/actions/take"
+    assert seen["json"] == {"person": "u1", "team": "crm", "lead": True}
+
+
+def test_a_teams_members_are_read_at_the_registrar(monkeypatch):
+    seen: dict = {}
+    _fake_client(monkeypatch, {"team": "crm", "members": [{"id": "u1"}], "leads": []}, seen)
+    client = TestClient(_app(_settings()))
+    auth = {"Authorization": "Bearer t"}
+    r = client.get("/api/v1/admin/teams/crm/members?tenant=acme", headers=auth)
+    assert r.json()["members"] == [{"id": "u1"}]
+    assert (seen["method"], seen["url"]) == (
+        "GET",
+        "http://registrar.test:8080/v1/tenants/acme/teams/crm/members",
+    )
+    # A team's name cannot leave its path segment.
+    client.get("/api/v1/admin/teams/a%3Fb/members", headers=auth)
+    assert seen["url"] == "http://registrar.test:8080/v1/tenants/platform/teams/a%3Fb/members"

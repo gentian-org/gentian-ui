@@ -9,6 +9,7 @@ import {
   fetchPersonAccess,
   fetchPositionAccess,
   fetchPositions,
+  fetchTeams,
   type AccessPermission,
   type AppHold,
   type HeldRole,
@@ -18,8 +19,10 @@ import {
   type PersonAccess,
   type PositionHold,
   type TenantPosition,
+  type TenantTeam,
 } from "@/api/admin";
 import { allPositions, positionLabel, roleLabel } from "@/admin/positionLabels";
+import { teamLabel } from "@/admin/teamLabels";
 import type { MembershipDraft } from "./membershipDraft";
 import { draftGains, draftLosses, pendingCell } from "./personMatrix";
 import { RoleMatrix, useMatrixRows, type Cell, type GridRow } from "./RoleMatrix";
@@ -81,7 +84,17 @@ function Permissions({ object, names }: { object: string; names: string[] }) {
 }
 
 /** One role a person was given, how, and what it lets them do. */
-function HeldRoleRow({ access, held, own }: { access: ObjectAccess; held: HeldRole; own: TenantPosition[] }) {
+function HeldRoleRow({
+  access,
+  held,
+  own,
+  teams,
+}: {
+  access: ObjectAccess;
+  held: HeldRole;
+  own: TenantPosition[];
+  teams: TenantTeam[];
+}) {
   const { t } = useTranslation();
   const answer = new Map(access.permissions.map((p) => [p.name, p.inEffect]));
   const inEffect = held.carries.filter((name) => answer.get(name));
@@ -93,7 +106,9 @@ function HeldRoleRow({ access, held, own }: { access: ObjectAccess; held: HeldRo
         <span className="admin-console__hint">
           {held.position
             ? t("access.throughPosition", { position: positionLabel(t, held.position, own) })
-            : t("access.givenDirectly")}
+            : held.team
+              ? t("access.throughTeam", { team: teamLabel(held.team, teams) })
+              : t("access.givenDirectly")}
         </span>
         {held.direct ? (
           <>
@@ -108,7 +123,7 @@ function HeldRoleRow({ access, held, own }: { access: ObjectAccess; held: HeldRo
 }
 
 /** Everything a person holds on one object: the tenant, or one app. */
-function ObjectRights({ access, own }: { access: ObjectAccess; own: TenantPosition[] }) {
+function ObjectRights({ access, own, teams }: { access: ObjectAccess; own: TenantPosition[]; teams: TenantTeam[] }) {
   const { t } = useTranslation();
   const follows = rolesThatFollow(access);
   const groups: { from: string; hint: string }[] = [
@@ -119,7 +134,13 @@ function ObjectRights({ access, own }: { access: ObjectAccess; own: TenantPositi
   return (
     <>
       {access.held.map((held) => (
-        <HeldRoleRow key={`${held.role}/${held.position ?? ""}`} access={access} held={held} own={own} />
+        <HeldRoleRow
+          key={`${held.role}/${held.position ?? ""}/${held.team ?? ""}`}
+          access={access}
+          held={held}
+          own={own}
+          teams={teams}
+        />
       ))}
       {follows.length > 0 ? (
         <div className="admin-console__access-role">
@@ -163,9 +184,15 @@ function useOwnPositions() {
   return query.data?.positions ?? [];
 }
 
+/** The tenant's teams, for their titles; none while they are being read or where they cannot be. */
+function useTeams() {
+  const query = useQuery({ queryKey: ["admin", "teams"], queryFn: () => fetchTeams(), retry: false });
+  return query.data?.teams ?? [];
+}
+
 /**
  * What a person holds, as a matrix: green where it was given to them
- * themselves, iris where it comes through a position (the title names it),
+ * themselves, iris where it comes through a position or a team (the title names it),
  * gray where it follows from another role. With `onToggle` the roles given to
  * the person themselves can be ticked and unticked. With `pending`, the
  * positions ticked and unticked and not saved yet, orange marks what saving
@@ -199,7 +226,13 @@ export function PersonRoleMatrix({
   if (loading) return <p className="admin-console__loading">{t("access.reading")}</p>;
   const gains = draftGains(tickedAccess.flatMap((q) => (q.data ? [q.data] : [])));
   const lost = draftLosses(access, unticked);
+  const teams = useTeams();
   const names = (positions: string[]) => positions.map((p) => positionLabel(t, p, own)).join(", ");
+  const through = (state: { positions: string[]; teams: string[] }) =>
+    [
+      ...(state.positions.length > 0 ? [t("access.throughPosition", { position: names(state.positions) })] : []),
+      ...state.teams.map((team) => t("access.throughTeam", { team: teamLabel(team, teams) })),
+    ].join(", ");
   const cell = (row: GridRow, role: string): Cell => {
     const state = pendingCell(access, gains, lost, row.profile, role);
     if (state.kind === "pendingGain") {
@@ -209,7 +242,7 @@ export function PersonRoleMatrix({
       return { kind: state.kind, title: t("access.gridPendingLoss", { positions: names(state.positions) }) };
     }
     if (state.kind === "inherited") {
-      return { kind: state.kind, title: t("access.throughPosition", { position: names(state.positions) }) };
+      return { kind: state.kind, title: through(state) };
     }
     if (state.kind === "implied") return { kind: state.kind, title: t("access.gridFollows") };
     if (state.kind === "own") return { kind: state.kind, title: t("access.givenDirectly") };
@@ -246,9 +279,11 @@ export function PersonAccessView({ id }: { id: string }) {
     retry: false,
   });
   const own = useOwnPositions();
+  const teams = useTeams();
   if (query.isLoading) return <p className="admin-console__loading">{t("access.reading")}</p>;
   if (query.isError || !query.data) return <p className="admin-console__error">{t("access.cannotBeRead")}</p>;
   const access = query.data;
+  const inTeams = access.teams ?? [];
   const withAccess = access.apps.filter(holdsAnything);
   return (
     <>
@@ -273,6 +308,26 @@ export function PersonAccessView({ id }: { id: string }) {
         </ul>
       )}
 
+      {inTeams.length > 0 ? (
+        <>
+          <h3 className="admin-console__subsection-title">{t("access.teamsOfPerson")}</h3>
+          <ul className="admin-console__access-list">
+            {inTeams.map((team) => (
+              <li key={team.name}>
+                <strong>{teamLabel(team.name, teams)}</strong>{" "}
+                <span className="admin-console__hint">
+                  {team.member && team.lead
+                    ? t("access.teamMemberAndLead")
+                    : team.lead
+                      ? t("access.teamLead")
+                      : t("access.teamMember")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+
       <h3 className="admin-console__subsection-title">{t("access.whatThePersonHolds")}</h3>
       <PersonRoleMatrix access={access} own={own} />
 
@@ -280,7 +335,7 @@ export function PersonAccessView({ id }: { id: string }) {
         <summary>{t("access.permissionsInDetail")}</summary>
         <h4 className="admin-console__subsection-title">{t("access.inTheTenant")}</h4>
         {holdsAnything(access.onTenant) ? (
-          <ObjectRights access={access.onTenant} own={own} />
+          <ObjectRights access={access.onTenant} own={own} teams={teams} />
         ) : (
           <p className="admin-console__empty">{t("access.nothingInTheTenant")}</p>
         )}
@@ -291,7 +346,7 @@ export function PersonAccessView({ id }: { id: string }) {
           withAccess.map((app) => (
             <div key={app.object} className="admin-console__access-detail-app">
               <code>{app.app}</code>
-              <ObjectRights access={app} own={own} />
+              <ObjectRights access={app} own={own} teams={teams} />
             </div>
           ))
         )}
@@ -311,10 +366,25 @@ function usePeopleById() {
 }
 
 /** A holder as a person reading the screen knows them. */
-function HolderBadge({ holder, own, people }: { holder: Holder; own: TenantPosition[]; people: Map<string, Person> }) {
+function HolderBadge({
+  holder,
+  own,
+  teams,
+  people,
+}: {
+  holder: Holder;
+  own: TenantPosition[];
+  teams: TenantTeam[];
+  people: Map<string, Person>;
+}) {
   const { t } = useTranslation();
   if (holder.kind === "position") {
     return <span className="admin-console__badge">{positionLabel(t, holder.name, own)}</span>;
+  }
+  if (holder.kind === "team") {
+    return (
+      <span className="admin-console__badge">{t("access.teamHolder", { team: teamLabel(holder.name, teams) })}</span>
+    );
   }
   if (holder.kind === "person") {
     const person = people.get(holder.name);
@@ -495,6 +565,7 @@ export function AppAccessView({ profile }: { profile: string }) {
   });
   const states = useQuery({ queryKey: ["admin", "apps", "status"], queryFn: fetchAppStates });
   const own = useOwnPositions();
+  const teams = useTeams();
   const people = usePeopleById();
   if (query.isLoading) return <p className="admin-console__loading">{t("access.reading")}</p>;
   if (query.isError || !query.data) return <p className="admin-console__error">{t("access.cannotBeRead")}</p>;
@@ -524,7 +595,13 @@ export function AppAccessView({ profile }: { profile: string }) {
                     <span className="admin-console__empty">{t("access.nobody")}</span>
                   ) : (
                     binding.holders.map((holder) => (
-                      <HolderBadge key={`${holder.kind}/${holder.name}`} holder={holder} own={own} people={people} />
+                      <HolderBadge
+                        key={`${holder.kind}/${holder.name}`}
+                        holder={holder}
+                        own={own}
+                        teams={teams}
+                        people={people}
+                      />
                     ))
                   )}
                 </td>
