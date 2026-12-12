@@ -817,6 +817,14 @@
   color: inherit;
 }
 
+/* Several labeled controls in one field (a mail's subject and text, a
+   consent's name, version and wording) and a button after them are spaced
+   apart, not stacked edge to edge. */
+.admin-console__field > .admin-console__label + .admin-console__label,
+.admin-console__field > .admin-console__label + .admin-console__btn {
+  margin-top: 0.5rem;
+}
+
 .admin-console__field textarea {
   resize: vertical;
 }
