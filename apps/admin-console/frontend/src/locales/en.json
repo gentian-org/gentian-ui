@@ -31,7 +31,6 @@
     "tabClusterRoles": "Cluster roles",
     "tabApprovals": "Approvals",
     "tabTenantSettings": "Workspace settings",
-    "tabModelAccess": "Model access",
     "tabAccess": "Access"
   },
   "audit": {
