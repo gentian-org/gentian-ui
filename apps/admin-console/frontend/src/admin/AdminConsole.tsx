@@ -54,7 +54,6 @@ type AdminTab =
   | "audit"
   | "settings"
   | "models"
-  | "modelAccess"
   | "platform"
   | "clusterRoles"
   | "customization"
@@ -129,11 +128,14 @@ const TABS: {
   // asked of the platform, taking it away. Nothing is installed from here.
   { id: "apps", labelKey: "tabApps" },
   { id: "resources", labelKey: "tabResources" },
-  // Which models the tenant's apps may use beyond the cluster's own, and
-  // the tenant's budget there. Every administrator of the tenant sees it;
-  // what each may change is the director's answer, and the screen offers
-  // only that (ModelAccessSection).
-  { id: "modelAccess", labelKey: "tabModelAccess" },
+  // The models: what the gateway offers, which spends the cluster's GPUs or a
+  // provider's account for every tenant and is the cluster administrator's
+  // alone (ModelsSection), and below it which of them this tenant's apps may
+  // use and the tenant's budget there (ModelAccessSection). Every
+  // administrator of the tenant sees the tab with the access part; what each
+  // may change is the director's answer, which refuses anybody else whatever
+  // this strip shows.
+  { id: "models", labelKey: "tabModels" },
   { id: "export", labelKey: "tabExport" },
   { id: "security", labelKey: "tabSecurity" },
   { id: "integrations", labelKey: "tabIntegrations" },
@@ -149,11 +151,6 @@ const TABS: {
   { id: "notifications", labelKey: "tabNotifications" },
   { id: "audit", labelKey: "tabAudit" },
   { id: "settings", labelKey: "tabClusterSettings", platformOnly: true },
-  // The models the gateway offers. They spend the cluster's GPUs or a
-  // provider's account for every tenant, so they are the cluster
-  // administrator's, beside the cluster's other settings; the director
-  // refuses anybody else whatever this strip shows.
-  { id: "models", labelKey: "tabModels", platformOnly: true },
   { id: "platform", labelKey: "tabPlatform", platformOnly: true },
   // Who holds a cluster role by name: the tenants' administrators the
   // cluster's administrator picks, declared on the Cluster claim. Read-only
@@ -333,9 +330,10 @@ export function AdminConsole({ embedded = false }: AdminConsoleProps) {
           ) : current === "settings" ? (
             <ClusterSettingsSection />
           ) : current === "models" ? (
-            <ModelsSection />
-          ) : current === "modelAccess" ? (
-            <ModelAccessSection tenant={tenant} isClusterAdmin={isPlatformAdmin} />
+            <>
+              {isPlatformAdmin && <ModelsSection />}
+              <ModelAccessSection tenant={tenant} isClusterAdmin={isPlatformAdmin} />
+            </>
           ) : current === "platform" ? (
             <PlatformSecuritySection />
           ) : current === "clusterRoles" ? (

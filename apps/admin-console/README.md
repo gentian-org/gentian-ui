@@ -49,8 +49,9 @@ Keycloak's own console. Everything else is on the list.
 
 ## Models
 
-The Models tab is the cluster administrator's: the models the cluster's model
-gateway offers, which are the Cluster claim's (`spec.llm`). It reads and writes
+The Models tab holds the models and, below them, the model access. Its upper
+part is the cluster administrator's and shown only to them: the models the
+cluster's model gateway offers, which are the Cluster claim's (`spec.llm`). It reads and writes
 them through the director (`GET` / `PUT /v1/clusters/{c}/models`), which decides
 who may, holds a change to the claim's schema and commits it; the console
 reaches neither the gateway nor git. A model that is not on the screen when it
@@ -73,8 +74,8 @@ address.
 
 ## Model access
 
-The Model access tab says which models one tenant's apps may use at the
-gateway: the external providers the tenant opts in to, an optional budget for
+The model access part of the Models tab, which every administrator of the
+tenant sees, says which models one tenant's apps may use at the gateway: the external providers the tenant opts in to, an optional budget for
 all its apps together, and whether the tenant's administrators may choose the
 providers themselves. Models the cluster serves itself are always available.
 It reads and writes the tenant manifest's `spec.llm` through the director
@@ -86,7 +87,7 @@ cluster) picks the tenant and changes all of it; clearing the budget form
 removes the budget. A tenant's administrator changes the providers while the
 delegation is on, and the screen sends the budget and the delegation back as
 it read them, because the `PUT` replaces the whole of `spec.llm` and the
-director refuses a body that changes either. Without the delegation the tab
+director refuses a body that changes either. Without the delegation the part
 is read-only. A refusal is shown in the director's words.
 
 ## Apps

@@ -207,11 +207,22 @@ export function ModelAccessSection({ tenant, isClusterAdmin }: ModelAccessSectio
     </div>
   ) : null;
 
+  // Who may change what, said once under the title; the mode is known only
+  // once the tenant's access has been read.
+  const readMode = accessQuery.data ? modeOf(isClusterAdmin, accessQuery.data) : null;
+  const note =
+    readMode === "delegated"
+      ? t("modelAccess.delegatedNote")
+      : readMode === "readOnly"
+        ? t("modelAccess.readOnlyNote")
+        : null;
   const head = (
     <header className="admin-console__section-head">
       <div>
         <h2 className="admin-console__section-title">{t("modelAccess.title")}</h2>
         <p className="admin-console__lead">{t("modelAccess.lead")}</p>
+        <p className="admin-console__meta">{t("modelAccess.localAlways")}</p>
+        {note ? <p className="admin-console__meta">{note}</p> : null}
       </div>
     </header>
   );
@@ -276,10 +287,6 @@ export function ModelAccessSection({ tenant, isClusterAdmin }: ModelAccessSectio
     <section>
       {head}
       {tenantPicker}
-
-      <p className="admin-console__hint">{t("modelAccess.localAlways")}</p>
-      {mode === "delegated" ? <p className="admin-console__meta">{t("modelAccess.delegatedNote")}</p> : null}
-      {mode === "readOnly" ? <p className="admin-console__meta">{t("modelAccess.readOnlyNote")}</p> : null}
 
       <form
         className="admin-console__form admin-console__form--wide"

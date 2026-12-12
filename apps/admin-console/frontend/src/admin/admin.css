@@ -1100,6 +1100,12 @@
   max-width: 36rem;
 }
 
+/* A field outside a form, such as the workspace picker above Model access,
+   is set apart from the form under it. */
+.admin-console__field--narrow {
+  margin-bottom: 1rem;
+}
+
 .admin-console__error,
 .admin-console__success,
 .admin-console__warning {
