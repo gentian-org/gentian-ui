@@ -1111,6 +1111,30 @@
   font-size: 0.875rem;
 }
 
+/* A few facts, each a caption and its value on one line: what a release
+   declares and runs, a build key's repository and fingerprint, a budget. */
+.admin-console__facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.375rem 1.5rem;
+  align-items: baseline;
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+}
+
+.admin-console__facts dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--gtn-ink-3);
+}
+
+.admin-console__facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--gtn-ink-1);
+}
+
 /* ── Danger zone ─────────────────────────────────────────────────────────── */
 
 .admin-console__danger {
