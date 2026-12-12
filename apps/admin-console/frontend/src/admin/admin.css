@@ -772,6 +772,22 @@
   background: var(--gtn-paper-3);
 }
 
+/* A checkbox row inside a field keeps the row's look: the field's rules are
+   for its caption and text boxes, and would make the label a small bold
+   caption and stretch the checkbox across the row, centered. */
+.admin-console__field .admin-console__checkbox {
+  display: flex;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: inherit;
+  margin-bottom: 0.35rem;
+}
+.admin-console__field input[type="checkbox"],
+.admin-console__field input[type="radio"] {
+  width: auto;
+  padding: 0;
+}
+
 .admin-console__field textarea {
   resize: vertical;
 }
