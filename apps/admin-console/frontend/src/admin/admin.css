@@ -1070,6 +1070,53 @@
   line-height: 1.55;
 }
 
+/* A notice that warns: the colors and size of the console's other warnings,
+   with room in the corner for its close button. */
+.admin-console__notice--warning {
+  position: relative;
+  padding-right: 2.75rem;
+  border: none;
+  border-left: 3px solid var(--gtn-ember);
+  border-radius: var(--gtn-r1);
+  background: var(--gtn-ember-bg);
+  color: var(--gtn-ember);
+}
+
+.admin-console__notice--warning > p {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* Puts a notice away: a small cross in its corner, named for screen readers
+   by its aria-label. */
+.admin-console__close {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--gtn-r1);
+  background: transparent;
+  color: inherit;
+  font-size: 0.875rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.admin-console__close:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.admin-console__close:focus-visible {
+  outline: none;
+  box-shadow: var(--gtn-focus-ring);
+}
+
 .admin-console__hint {
   color: var(--gtn-ink-4);
   font-size: 0.8125rem;
