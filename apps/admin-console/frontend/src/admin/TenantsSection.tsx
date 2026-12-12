@@ -533,10 +533,12 @@ export function TenantsSection() {
             </label>
             <p className="admin-console__hint">{t("tenants.recoveryEmailHint")}</p>
           </div>
-          <label className="admin-console__checkbox">
-            <input type="checkbox" checked={requireMFA} onChange={(e) => setRequireMFA(e.target.checked)} />
-            <span>{t("tenants.requireMFA")}</span>
-          </label>
+          <div className="admin-console__field">
+            <label className="admin-console__checkbox">
+              <input type="checkbox" checked={requireMFA} onChange={(e) => setRequireMFA(e.target.checked)} />
+              <span>{t("tenants.requireMFA")}</span>
+            </label>
+          </div>
           <div className="admin-console__field">
             <label className="admin-console__checkbox">
               <input type="checkbox" checked={adminsEnter} onChange={(e) => setAdminsEnter(e.target.checked)} />
