@@ -1968,6 +1968,22 @@ fieldset.admin-console__choices > legend {
   margin: 0;
 }
 
+/* On a position's page the matrix sits in a form field, whose caption rule
+   for every label turned each chip into a block in the caption's small bold
+   type, one under the other and as wide as the cell. A chip keeps its own
+   look there, as it has on a member's page. */
+.admin-console__field .admin-console__grid-cell {
+  display: inline-flex;
+  margin-bottom: 0.0625rem;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+.admin-console__field .admin-console__role-grid-center .admin-console__grid-cell {
+  margin: 0;
+}
+
 .admin-console__grid-cell--own {
   background: var(--gtn-moss-bg);
   border-color: var(--gtn-moss);
