@@ -760,6 +760,10 @@
   gap: 0.75rem;
 }
 
+/* The text a person types is set at the console's body size, whatever wraps
+   it. Inheriting it let the control take its wrapper's: 1rem beside a caption,
+   the caption's small bold type inside a label that is styled as one, and
+   0.875rem in a table cell -- three sizes for one kind of box. */
 .admin-console__field input,
 .admin-console__field select,
 .admin-console__field textarea {
@@ -768,6 +772,8 @@
   border: 1px solid var(--gtn-border-strong);
   border-radius: var(--gtn-r1);
   font: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
   color: var(--gtn-ink-1);
   background: var(--gtn-paper-3);
 }
@@ -786,6 +792,14 @@
 .admin-console__field input[type="radio"] {
   width: auto;
   padding: 0;
+}
+/* The same for a labeled control inside a field: its label-text is the
+   caption, so the label itself keeps the body's type rather than the
+   caption's, which its hint and control would otherwise inherit. */
+.admin-console__field .admin-console__label {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: inherit;
 }
 
 .admin-console__field textarea {
@@ -1211,6 +1225,7 @@
   flex: 1;
   padding: 0.5rem 0.6rem;
   font: inherit;
+  font-size: 0.875rem;
   background: transparent;
 }
 
@@ -1523,6 +1538,7 @@
   border: 1px solid var(--gtn-border-strong);
   border-radius: var(--gtn-r1);
   font: inherit;
+  font-size: 0.875rem;
   background: var(--gtn-paper-3);
   color: var(--gtn-ink-1);
 }
