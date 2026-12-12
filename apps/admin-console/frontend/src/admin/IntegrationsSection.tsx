@@ -127,7 +127,7 @@ function IntegrationApprovals({
       <p className="admin-console__hint" style={{ marginBottom: "0.75rem" }}>
         {canGrant ? t("integrations.pendingLead") : t("integrations.pendingLeadReadOnly")}</p>
       {pending.length === 0 ? (
-        <p style={{ fontSize: "0.875rem", color: "var(--gtn-ink-4)", marginBottom: "1.5rem" }}>
+        <p className="admin-console__hint" style={{ marginBottom: "1.5rem" }}>
           {t("integrations.pendingNone")}</p>
       ) : (
         <table className="admin-console__table" style={{ marginBottom: "2rem" }}>
@@ -184,7 +184,7 @@ function IntegrationApprovals({
 
       <h3 className="admin-console__subtitle">{t("integrations.grantedTitle")}</h3>
       {granted.length === 0 ? (
-        <p style={{ fontSize: "0.875rem", color: "var(--gtn-ink-4)", marginBottom: "1.5rem" }}>
+        <p className="admin-console__hint" style={{ marginBottom: "1.5rem" }}>
           {t("integrations.grantedNone")}</p>
       ) : (
         <table className="admin-console__table" style={{ marginBottom: "2rem" }}>
@@ -265,24 +265,25 @@ export function IntegrationsSection({ tenant }: IntegrationsSectionProps) {
 
   return (
     <section>
-      <div className="admin-console__toolbar">
-        <h2 className="admin-console__section-title">
-          {t("integrations.integrationsGrants")}</h2>
-      </div>
-      <p className="admin-console__hint" style={{ marginBottom: "1rem" }}>
-        {t("integrations.activeIntegrationbindingsAreOperatorWired")}</p>
-
-      <p className="admin-console__mono" style={{ fontSize: "0.8125rem", color: "var(--gtn-ink-4)", marginBottom: "1.5rem" }}>
-        {summary.bindingCount} binding{summary.bindingCount === 1 ? "" : "s"} ·{" "}
-        {summary.grantCount} grant{summary.grantCount === 1 ? "" : "s"} ·{" "}
-        {summary.grantReadyCount} ready
-      </p>
+      <header className="admin-console__section-head">
+        <div>
+          <h2 className="admin-console__section-title">
+            {t("integrations.integrationsGrants")}</h2>
+          <p className="admin-console__lead">
+            {t("integrations.activeIntegrationbindingsAreOperatorWired")}</p>
+          <p className="admin-console__meta admin-console__mono">
+            {summary.bindingCount} binding{summary.bindingCount === 1 ? "" : "s"} ·{" "}
+            {summary.grantCount} grant{summary.grantCount === 1 ? "" : "s"} ·{" "}
+            {summary.grantReadyCount} ready
+          </p>
+        </div>
+      </header>
 
       <IntegrationApprovals tenant={tenant} rows={effectiveAccess} grants={grants} />
 
       <h3 className="admin-console__subtitle">{t("integrations.effectiveAccess")}</h3>
       {effectiveAccess.length === 0 ? (
-        <p style={{ fontSize: "0.875rem", color: "var(--gtn-ink-4)", marginBottom: "1.5rem" }}>
+        <p className="admin-console__hint" style={{ marginBottom: "1.5rem" }}>
           {t("integrations.noIntegrationBindingsToPreview")}</p>
       ) : (
         <table className="admin-console__table" style={{ marginBottom: "2rem" }}>
@@ -313,7 +314,7 @@ export function IntegrationsSection({ tenant }: IntegrationsSectionProps) {
 
       <h3 className="admin-console__subtitle">{t("integrations.bindings")}</h3>
       {bindings.length === 0 ? (
-        <p style={{ fontSize: "0.875rem", color: "var(--gtn-ink-4)", marginBottom: "1.5rem" }}>
+        <p className="admin-console__hint" style={{ marginBottom: "1.5rem" }}>
           {t("integrations.noActiveIntegrationBindings")}</p>
       ) : (
         <table className="admin-console__table" style={{ marginBottom: "2rem" }}>
@@ -342,7 +343,7 @@ export function IntegrationsSection({ tenant }: IntegrationsSectionProps) {
 
       <h3 className="admin-console__subtitle">{t("integrations.appGrants")}</h3>
       {grants.length === 0 ? (
-        <p style={{ fontSize: "0.875rem", color: "var(--gtn-ink-4)" }}>
+        <p className="admin-console__hint">
           {t("integrations.noAppgrantObjectsYetCreated")}</p>
       ) : (
         <table className="admin-console__table" style={{ maxWidth: "36rem", marginBottom: "2rem" }}>

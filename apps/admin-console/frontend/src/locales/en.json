@@ -372,6 +372,7 @@
     "publishScopedBroadcastsToWorkspace": "Publish scoped broadcasts to workspace members. Delivered to the shell notification inbox (v1 — no external email or chat consumers yet).",
     "published": "Notification published.",
     "published2": "Published",
+    "publishedTitle": "Published notifications",
     "publisher": "Publisher",
     "refresh": "Refresh",
     "severity": "Severity",
