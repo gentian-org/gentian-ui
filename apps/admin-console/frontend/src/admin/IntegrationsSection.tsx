@@ -255,7 +255,7 @@ export function IntegrationsSection({ tenant }: IntegrationsSectionProps) {
   });
 
   if (overviewQuery.isLoading) {
-    return <p>{t("integrations.loadingIntegrations")}</p>;
+    return <p className="admin-console__loading">{t("integrations.loadingIntegrations")}</p>;
   }
   if (overviewQuery.isError || !overviewQuery.data) {
     return <p className="admin-console__error">{t("integrations.integrationsOverviewIsUnavailable")}</p>;

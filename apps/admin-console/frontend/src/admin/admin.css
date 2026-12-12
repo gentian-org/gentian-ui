@@ -1793,7 +1793,6 @@
   border: 1px solid var(--gtn-border);
   border-radius: var(--gtn-r2);
   background: var(--gtn-paper-1);
-  font-size: 0.8rem;
   white-space: pre;
 }
 

@@ -248,11 +248,11 @@ export function AuditSection({ tenant }: AuditSectionProps) {
       {error && <p className="admin-console__error">{error}</p>}
 
       {auditQuery.isLoading ? (
-        <p>{t("audit.loadingAuditEvents")}</p>
+        <p className="admin-console__loading">{t("audit.loadingAuditEvents")}</p>
       ) : auditQuery.isError ? (
         <p className="admin-console__error">{t("audit.auditLogIsNotAvailable")}</p>
       ) : events.length === 0 ? (
-        <p style={{ fontSize: "0.875rem" }}>{t("audit.noAuditEventsMatchThe")}</p>
+        <p className="admin-console__hint">{t("audit.noAuditEventsMatchThe")}</p>
       ) : (
         <table className="admin-console__table">
           <thead>
