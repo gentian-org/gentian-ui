@@ -31,6 +31,79 @@ frontend/src/
   lib/            device detection
 ```
 
+## Messages from app windows
+
+An app's page runs in an iframe of the desktop page, on the app's own origin.
+It talks to the desktop with `window.parent.postMessage`, and the desktop
+answers the asking window with the asker's origin as the target origin. The
+desktop page (`/desktop`) listens; a message that does not hold to every rule
+of its kind is ignored in silence, with no answer and no dialog.
+
+| Message | Asks for | Rules and answer |
+|---------|----------|------------------|
+| `gentian:open-app` | Another of the person's apps in a window of its own | `frontend/src/lib/openApp.js` |
+| `gentian:add-shortcut` | A shortcut tile to one of the asking app's own pages | below, and `frontend/src/lib/addShortcut.js` |
+
+### `gentian:add-shortcut`
+
+```js
+window.parent.postMessage(
+  { type: "gentian:add-shortcut", title: "Quarterly report", url: "https://app.example/reports/42" },
+  "*",
+);
+```
+
+| Field | Rule |
+|-------|------|
+| `title` | A string; trimmed, it has 1 to 80 characters and no control character. |
+| `url` | An absolute `https:` address of at most 2000 printable ASCII characters, without credentials, on the origin the message comes from. An app asks for a shortcut to itself only. |
+
+The desktop takes the message only from an iframe of its own page whose
+origin is the `https:` origin of one of the person's app tiles. Any other
+field is ignored: the tile is drawn with the asking app's icon, and a message
+cannot name a picture.
+
+The desktop then asks the person in a dialog of its own, which names the
+asking app, the title and the address's path, with **Add** and **Cancel**.
+Only **Add** stores the tile. When the person has a link tile to that address
+already, the dialog says so and offers **Close** only. One dialog is open at a
+time: a valid request that arrives while one is open is answered
+`added: false` and not shown.
+
+The answer goes to the asking window once the person has decided:
+
+```js
+{ type: "gentian:add-shortcut:result", added: true } // false: declined, there already, or not shown
+```
+
+A page that gets no answer was not heard: it runs outside the desktop, or its
+message broke a rule. A page waits for the answer with a timeout:
+
+```js
+function addShortcut({ title, url }, timeoutMs = 120000) {
+  return new Promise((resolve) => {
+    if (window.parent === window) return resolve(false);
+    const done = (added) => {
+      window.removeEventListener("message", onMessage);
+      clearTimeout(timer);
+      resolve(added);
+    };
+    const onMessage = (event) => {
+      if (event.source !== window.parent) return;
+      if (event.data?.type === "gentian:add-shortcut:result") done(event.data.added === true);
+    };
+    const timer = setTimeout(() => done(false), timeoutMs);
+    window.addEventListener("message", onMessage);
+    window.parent.postMessage({ type: "gentian:add-shortcut", title, url }, "*");
+  });
+}
+```
+
+The stored tile is an ordinary link tile (`addLinkTile` in
+`frontend/src/stores/prefs.ts`, which the hand-made link tile uses too): it
+opens the address in a desktop window, and the person moves, edits and deletes
+it like any other.
+
 ## Milestones
 
 - **M1** — scaffold (this commit): routes, stub API, basic launcher + windows

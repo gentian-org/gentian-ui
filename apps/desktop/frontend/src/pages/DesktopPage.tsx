@@ -9,6 +9,7 @@ import { usePrefsStore, type DesktopTile } from "@/stores/prefs";
 import { buildAppLaunchUrl } from "@/lib/appLaunchUrl";
 import { WindowManager } from "@/windows/WindowManager";
 import { DesktopShortcuts } from "@/shell/DesktopShortcuts";
+import { ShortcutRequests } from "@/shell/ShortcutRequests";
 import { OPENED, openAppRequest } from "@/lib/openApp";
 import { arriveFromAddress } from "@/account/arrival";
 
@@ -311,6 +312,7 @@ export function DesktopPage() {
 
 
       <WindowManager />
+      <ShortcutRequests apps={apps} />
       <AppMenu
         apps={apps}
         loadFailed={loadFailed}

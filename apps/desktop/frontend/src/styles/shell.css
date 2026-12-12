@@ -981,6 +981,40 @@
   cursor: pointer;
 }
 
+.shortcut-request-app {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--gtn-ink-1);
+}
+
+.shortcut-request-app img {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: var(--gtn-r2);
+  object-fit: cover;
+}
+
+.shortcut-request-value {
+  margin: 0;
+  font-size: 13px;
+  color: var(--gtn-ink-1);
+  overflow-wrap: anywhere;
+}
+
+.shortcut-request-value--path {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--gtn-font-mono, monospace);
+  font-size: 12px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
 .customize-modal-close:hover {
   color: var(--gtn-ink-1);
 }

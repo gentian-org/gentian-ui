@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { usePrefsStore, type DesktopTile } from "@/stores/prefs";
+import { addLinkTile, usePrefsStore, type DesktopTile } from "@/stores/prefs";
 import { TileImage } from "@/shell/TileImage";
 import { deletePersonTile, uploadPersonTile } from "@/api/prefs";
 import { isApiTile } from "@/lib/tiles";
@@ -120,20 +120,14 @@ export function DesktopShortcuts({ apps, onSelectApp, onOpenLinkWindow }: Deskto
       const id = crypto.randomUUID();
       const icon = await savedIcon(id, undefined, data);
       if (icon === null) return;
-      const newTile: DesktopTile = {
+      void addLinkTile({
         id,
-        type: "link",
         title: data.title,
         icon,
         url: data.url,
         openMode: data.openMode,
         position: snapped,
-      };
-
-      updateCustomPrefs((prev) => ({
-        ...prev,
-        desktopTiles: [...(prev.desktopTiles || []), newTile],
-      }));
+      });
       setIsCreatingLink(false);
     } else if (editingTile) {
       if (editingTile.type === "link") {
