@@ -726,6 +726,15 @@
   margin-bottom: 0.5rem;
 }
 
+/* A form spaces its fields by its grid gap; a fieldset is no grid, and its
+   fields followed one another with no space at all, so a field's hint ran
+   into the next field's caption and read as part of it. A field in a
+   fieldset is set apart from what is next to it by the form's own gap. */
+.admin-console__fieldset > :not(legend) + .admin-console__field,
+.admin-console__fieldset > .admin-console__field + * {
+  margin-top: 0.75rem;
+}
+
 .admin-console__checkbox {
   display: flex;
   align-items: center;
