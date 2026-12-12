@@ -417,7 +417,6 @@ export function IntegrationsSection({ tenant }: IntegrationsSectionProps) {
                 <button
                   type="submit"
                   className="admin-console__btn admin-console__btn--primary"
-                  style={{ marginRight: "0.5rem" }}
                   disabled={saveMutation.isPending}
                 >
                   {saveMutation.isPending ? "Saving…" : "Save"}

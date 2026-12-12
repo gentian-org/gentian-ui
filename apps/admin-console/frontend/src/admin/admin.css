@@ -769,6 +769,12 @@
   gap: 0.75rem;
 }
 
+/* A cell that holds only a button (Remove, Give) has no caption, so it lines
+   up with the boxes beside it rather than with their captions. */
+.admin-console__field-row > :has(> .admin-console__btn:only-child) {
+  align-self: end;
+}
+
 /* The text a person types is set at the console's body size, whatever wraps
    it. Inheriting it let the control take its wrapper's: 1rem beside a caption,
    the caption's small bold type inside a label that is styled as one, and
@@ -1251,7 +1257,9 @@
 
 .admin-console__form-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 0.5rem;
   margin-top: 1rem;
 }
 
