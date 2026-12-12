@@ -91,3 +91,15 @@ export const usePrefsStore = create<PrefsState>((set, get) => ({
     }
   },
 }));
+
+/**
+ * Puts a link tile on the person's desktop. The one way a link tile is made:
+ * the one the person makes by hand and the one an app asked for both come
+ * through here.
+ */
+export function addLinkTile(tile: Omit<DesktopTile, "type" | "appId">): Promise<void> {
+  return usePrefsStore.getState().updateCustomPrefs((prev) => ({
+    ...prev,
+    desktopTiles: [...(prev.desktopTiles || []), { ...tile, type: "link" }],
+  }));
+}
