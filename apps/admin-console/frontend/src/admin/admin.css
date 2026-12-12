@@ -283,6 +283,25 @@
   color: var(--gtn-ink-1);
 }
 
+/* A choice made in a row (an app's update mode). The base reset takes a
+   select's border away, which left only a chevron far off at the cell's
+   edge; this gives it the small box the days input beside a checkbox has. */
+.admin-console__table select {
+  max-width: 100%;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--gtn-border-strong);
+  border-radius: var(--gtn-r1);
+  font: inherit;
+  color: var(--gtn-ink-1);
+  background: var(--gtn-paper-3);
+}
+
+.admin-console__table select:focus-visible {
+  outline: none;
+  border-color: var(--gtn-400);
+  box-shadow: var(--gtn-focus-ring);
+}
+
 .admin-console__table-wrap {
   overflow-x: auto;
   border: 1px solid var(--gtn-border);
@@ -997,6 +1016,14 @@
   list-style: disc;
   font-size: 0.875rem;
   line-height: 1.5;
+}
+
+/* A plain list in running text: in a warning, or in a dialog naming the
+   apps it acts on. The base reset takes a list's bullets and indent away. */
+.admin-console__list {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  list-style: disc;
 }
 
 .admin-console__asks-list li + li {
@@ -1873,6 +1900,7 @@ fieldset.admin-console__choices > legend {
 .admin-console__access-list {
   margin: 0.25rem 0 0;
   padding-left: 1.25rem;
+  list-style: disc;
 }
 
 .admin-console__access-list li {
