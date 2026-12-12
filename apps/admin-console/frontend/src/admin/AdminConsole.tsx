@@ -15,6 +15,7 @@ import { UpdatesSection } from "@/admin/UpdatesSection";
 import { ReleaseSection } from "@/admin/ReleaseSection";
 import { ClusterSettingsSection } from "@/admin/ClusterSettingsSection";
 import { PositionsSection } from "@/admin/PositionsSection";
+import { TeamsSection } from "@/admin/TeamsSection";
 import { MembersSection } from "@/admin/MembersSection";
 import { ModelAccessSection } from "@/admin/ModelAccessSection";
 import { ModelsSection } from "@/admin/ModelsSection";
@@ -41,6 +42,7 @@ type AdminTab =
   | "tenants"
   | "members"
   | "positions"
+  | "teams"
   | "access"
   | "apps"
   | "resources"
@@ -120,6 +122,9 @@ const TABS: {
   // Beside the members: how the people who sign up themselves come in.
   { id: "signUp", labelKey: "tabSignUp", signUpOnly: true },
   { id: "positions", labelKey: "tabPositions" },
+  // People who work together, whatever position each holds: what a team's
+  // members hold in addition, who is in it and who leads it.
+  { id: "teams", labelKey: "tabTeams" },
   // Who may do what, and why: what a person, a position or an app holds, as the
   // rights store has it. Read-only, beside the two screens that change it.
   { id: "access", labelKey: "tabAccess" },
@@ -315,6 +320,8 @@ export function AdminConsole({ embedded = false }: AdminConsoleProps) {
             <SignUpSection tenant={tenant} />
           ) : current === "positions" ? (
             <PositionsSection />
+          ) : current === "teams" ? (
+            <TeamsSection />
           ) : current === "access" ? (
             <AccessSection />
           ) : current === "apps" ? (

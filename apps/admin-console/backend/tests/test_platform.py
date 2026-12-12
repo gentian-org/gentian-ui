@@ -494,3 +494,45 @@ def test_positions_are_declared_at_the_director(monkeypatch):
     _fake_client(monkeypatch, {}, seen)
     client.put("/api/v1/admin/positions/a%3Fb", json={}, headers=auth)
     assert seen["url"] == f"{base}/platform/positions/a%3Fb"
+
+
+def test_teams_are_declared_at_the_director(monkeypatch):
+    """What a team is, is the director's to commit, as a position is. The
+    console relays the fields a declaration has and nothing else, and hands
+    the director's answer back, a refusal included."""
+    client = TestClient(_app(_settings()))
+    base = "http://director.test:8080/v1/tenants"
+    auth = {"Authorization": "Bearer t"}
+
+    seen: dict = {}
+    _fake_client(monkeypatch, {"tenant": "platform", "teams": []}, seen)
+    r = client.get("/api/v1/admin/teams", headers=auth)
+    assert r.status_code == 200 and r.json()["teams"] == []
+    assert (seen["method"], seen["url"]) == ("GET", f"{base}/platform/teams")
+
+    seen = {}
+    _fake_client(monkeypatch, {"status": "committed"}, seen, status=202)
+    r = client.put(
+        "/api/v1/admin/teams/crm?tenant=acme",
+        json={
+            "title": "CRM",
+            "roles": [{"app": "odoo-sales-ce", "role": "user"}],
+            "name": "another-name",
+            "includes": ["tenant-administrator"],
+        },
+        headers=auth,
+    )
+    assert r.status_code == 202
+    assert (seen["method"], seen["url"]) == ("PUT", f"{base}/acme/teams/crm")
+    assert seen["json"] == {"title": "CRM", "roles": [{"app": "odoo-sales-ce", "role": "user"}]}
+
+    seen = {}
+    _fake_client(monkeypatch, {"error": "this tenant declares no such team"}, seen, status=404)
+    r = client.delete("/api/v1/admin/teams/crm", headers=auth)
+    assert r.status_code == 404
+    assert (seen["method"], seen["url"]) == ("DELETE", f"{base}/platform/teams/crm")
+
+    seen = {}
+    _fake_client(monkeypatch, {}, seen)
+    client.put("/api/v1/admin/teams/a%3Fb", json={}, headers=auth)
+    assert seen["url"] == f"{base}/platform/teams/a%3Fb"

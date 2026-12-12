@@ -9,6 +9,7 @@ import {
   fetchPerson,
   fetchPersonAccess,
   fetchPositions,
+  fetchTeams,
   fetchRemovedMailboxes,
   fetchSettingsTemplates,
   invitePerson,
@@ -27,6 +28,7 @@ import {
 import { toggleDraft, withDraft, withoutKey, type MembershipDraft } from "./membershipDraft";
 import { Checklist, type ChecklistItem } from "./Checklist";
 import { allPositions, roleLabel } from "./positionLabels";
+import { teamLabel } from "./teamLabels";
 import { PersonRoleMatrix } from "./AccessSection";
 import { PlatformAccessNotice } from "./PlatformAccessNotice";
 import { SignUpsCards } from "./SignUps";
@@ -451,6 +453,45 @@ function MemberRow({
   );
 }
 
+/** The teams a person is in or leads, each once, in the order they are listed. */
+export function teamsOf(assignments: Assignment[]): { name: string; member: boolean; lead: boolean }[] {
+  const out = new Map<string, { name: string; member: boolean; lead: boolean }>();
+  for (const a of assignments) {
+    if (!a.team) continue;
+    const have = out.get(a.team) ?? { name: a.team, member: false, lead: false };
+    out.set(a.team, a.lead ? { ...have, lead: true } : { ...have, member: true });
+  }
+  return [...out.values()];
+}
+
+/** The teams one person is in or leads. Shown, not changed: places in teams are given on Teams. */
+function PersonTeams({ assignments }: { assignments: Assignment[] }) {
+  const { t } = useTranslation();
+  const teams = useQuery({ queryKey: ["admin", "teams"], queryFn: () => fetchTeams(), retry: false });
+  const mine = teamsOf(assignments);
+  if (mine.length === 0) return null;
+  return (
+    <div className="admin-console__field">
+      <span>{t("members.teams")}</span>
+      <ul className="admin-console__access-list">
+        {mine.map((team) => (
+          <li key={team.name}>
+            {teamLabel(team.name, teams.data?.teams)}{" "}
+            <span className="admin-console__hint">
+              {team.member && team.lead
+                ? t("access.teamMemberAndLead")
+                : team.lead
+                  ? t("access.teamLead")
+                  : t("access.teamMember")}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="admin-console__hint">{t("members.teamsHint")}</p>
+    </div>
+  );
+}
+
 /** The roles a person was given beside their positions, in the order they are listed. */
 export function directRoles(assignments: Assignment[]): Assignment[] {
   return assignments.filter((a) => !a.position && a.role);
@@ -698,6 +739,8 @@ function MemberEditor({
             />
           )}
         </div>
+
+        <PersonTeams assignments={assignments} />
 
         <DirectRoles person={person.id} assignments={assignments} pending={groupDraft} onChanged={() => after()} />
 
