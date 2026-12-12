@@ -71,42 +71,44 @@ function ChangeHistory({ tenant }: { tenant: string }) {
       {changes.length === 0 ? (
         <p className="admin-console__hint">{t("audit.nothingHasChangedInThis")}</p>
       ) : (
-        <table className="admin-console__table">
-          <thead>
-            <tr>
-              <th>{t("audit.when")}</th>
-              <th>{t("audit.what")}</th>
-              <th>{t("audit.who")}</th>
-              <th>{t("audit.underWhatAuthority")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {changes.map((change) => (
-              <tr key={change.commit}>
-                <td>{change.at ? formatDateTime(change.at) : "—"}</td>
-                <td>
-                  {change.summary}
-                  <div className="admin-console__mono" style={{ fontSize: "0.75rem" }}>
-                    {change.commit.slice(0, 7)} · {change.files.length} file
-                    {change.files.length === 1 ? "" : "s"}
-                  </div>
-                </td>
-                <td>{change.author?.Name || change.principal || "—"}</td>
-                <td>
-                  {change.throughPlatform ? (
-                    <span className="admin-console__mono" style={{ fontSize: "0.75rem" }}>
-                      {change.decision}
-                    </span>
-                  ) : (
-                    /* Not a failure of this screen: a commit with no trailer
-                       was pushed by hand, and saying so is the point. */
-                    <span className="admin-console__hint">{t("audit.pushedByHandNoRecord")}</span>
-                  )}
-                </td>
+        <div className="admin-console__table-wrap">
+          <table className="admin-console__table">
+            <thead>
+              <tr>
+                <th>{t("audit.when")}</th>
+                <th>{t("audit.what")}</th>
+                <th>{t("audit.who")}</th>
+                <th>{t("audit.underWhatAuthority")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {changes.map((change) => (
+                <tr key={change.commit}>
+                  <td>{change.at ? formatDateTime(change.at) : "—"}</td>
+                  <td>
+                    {change.summary}
+                    <div className="admin-console__mono" style={{ fontSize: "0.75rem" }}>
+                      {change.commit.slice(0, 7)} · {change.files.length} file
+                      {change.files.length === 1 ? "" : "s"}
+                    </div>
+                  </td>
+                  <td>{change.author?.Name || change.principal || "—"}</td>
+                  <td>
+                    {change.throughPlatform ? (
+                      <span className="admin-console__mono" style={{ fontSize: "0.75rem" }}>
+                        {change.decision}
+                      </span>
+                    ) : (
+                      /* Not a failure of this screen: a commit with no trailer
+                         was pushed by hand, and saying so is the point. */
+                      <span className="admin-console__hint">{t("audit.pushedByHandNoRecord")}</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
@@ -254,32 +256,34 @@ export function AuditSection({ tenant }: AuditSectionProps) {
       ) : events.length === 0 ? (
         <p className="admin-console__hint">{t("audit.noAuditEventsMatchThe")}</p>
       ) : (
-        <table className="admin-console__table">
-          <thead>
-            <tr>
-              <th>{t("audit.time")}</th>
-              <th>{t("audit.category2")}</th>
-              <th>{t("audit.action2")}</th>
-              <th>{t("audit.actor")}</th>
-              <th>{t("audit.target")}</th>
-              <th>{t("audit.result")}</th>
-              <th>{t("audit.ip")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {events.map((event) => (
-              <tr key={event.id}>
-                <td>{formatAuditTime(event.occurredAt)}</td>
-                <td>{categoryLabel(event.category, t)}</td>
-                <td className="admin-console__mono">{event.action}</td>
-                <td>{event.actor ?? "—"}</td>
-                <td>{event.target ?? "—"}</td>
-                <td>{event.success ? "OK" : "Failed"}</td>
-                <td className="admin-console__mono">{event.ipAddress ?? "—"}</td>
+        <div className="admin-console__table-wrap">
+          <table className="admin-console__table">
+            <thead>
+              <tr>
+                <th>{t("audit.time")}</th>
+                <th>{t("audit.category2")}</th>
+                <th>{t("audit.action2")}</th>
+                <th>{t("audit.actor")}</th>
+                <th>{t("audit.target")}</th>
+                <th>{t("audit.result")}</th>
+                <th>{t("audit.ip")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {events.map((event) => (
+                <tr key={event.id}>
+                  <td>{formatAuditTime(event.occurredAt)}</td>
+                  <td>{categoryLabel(event.category, t)}</td>
+                  <td className="admin-console__mono">{event.action}</td>
+                  <td>{event.actor ?? "—"}</td>
+                  <td>{event.target ?? "—"}</td>
+                  <td>{event.success ? "OK" : "Failed"}</td>
+                  <td className="admin-console__mono">{event.ipAddress ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

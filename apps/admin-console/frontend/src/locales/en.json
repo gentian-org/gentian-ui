@@ -284,14 +284,18 @@
     "state": "State",
     "withdraw": "Withdraw",
     "writeCommitted": "Committed. It takes effect once the cluster has applied the commit.",
-    "writeRefused": "Not saved: {{reason}}"
+    "writeRefused": "Not saved: {{reason}}",
+    "save": "Save",
+    "saving": "Saving…",
+    "summary": "Bindings: {{bindings}} · Grants: {{grants}} · Ready: {{ready}}"
   },
   "models": {
     "addInstance": "Add a model of this cluster",
     "addModel": "Add a model",
     "addProvider": "Add a provider",
     "api": "API its endpoint speaks",
-    "apiBase": "Address (public https address, up to and including the version segment)",
+    "apiBase": "Address *",
+    "apiBaseHint": "* The public https address, up to and including the version segment.",
     "apiKeyProperty": "Property that holds its token (follows from the name)",
     "apiMistral": "Mistral's own API",
     "apiOpenai": "OpenAI format (most providers)",

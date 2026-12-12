@@ -479,10 +479,10 @@ export function BuildKeyView({
   return (
     <>
       {trusted ? (
-        <>
+        <div className="admin-console__subsection">
           <h4 className="admin-console__subsection-title">{t("perimeter.buildsTrusted")}</h4>
           <KeyRows keyOf={trusted} />
-        </>
+        </div>
       ) : (
         <p className="admin-console__hint">{t("perimeter.buildsNoneTrusted")}</p>
       )}

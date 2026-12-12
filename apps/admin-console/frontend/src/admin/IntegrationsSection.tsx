@@ -123,110 +123,118 @@ function IntegrationApprovals({
 
   return (
     <>
-      <h3 className="admin-console__subtitle">{t("integrations.pendingTitle")}</h3>
-      <p className="admin-console__hint" style={{ marginBottom: "0.75rem" }}>
-        {canGrant ? t("integrations.pendingLead") : t("integrations.pendingLeadReadOnly")}</p>
-      {pending.length === 0 ? (
-        <p className="admin-console__hint" style={{ marginBottom: "1.5rem" }}>
-          {t("integrations.pendingNone")}</p>
-      ) : (
-        <table className="admin-console__table" style={{ marginBottom: "2rem" }}>
-          <thead>
-            <tr>
-              <th>{t("integrations.consumer")}</th>
-              <th>{t("integrations.contract")}</th>
-              <th>{t("integrations.provider")}</th>
-              <th>{t("integrations.requested")}</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {pending.map((row) => (
-              <tr key={rowKey(row)}>
-                <td style={{ fontWeight: 600 }}>{row.consumer}</td>
-                <td><code>{row.contract}</code></td>
-                <td>{row.provider}</td>
-                <td>
-                  {row.bindingCapabilities.length === 0 ? (
-                    <span>{t("integrations.asksForNothing")}</span>
-                  ) : (
-                    row.bindingCapabilities.map((cap) => (
-                      <label key={cap} style={{ display: "block", whiteSpace: "nowrap" }}>
-                        <input
-                          type="checkbox"
-                          checked={chosen(row).includes(cap)}
-                          disabled={!canGrant || write.isPending}
-                          onChange={() => toggle(row, cap)}
-                        />{" "}
-                        <code>{cap}</code>
-                      </label>
-                    ))
-                  )}
-                  {outcome(row, "pending")}
-                </td>
-                <td style={{ textAlign: "right" }}>
-                  {canGrant ? (
-                    <button
-                      type="button"
-                      className={`admin-console__btn admin-console__btn--primary${
-                        applying(row, "pending") ? " admin-console__btn--waiting" : ""}`}
-                      disabled={write.isPending || applying(row, "pending") || chosen(row).length === 0}
-                      onClick={() => write.mutate({ row, granted: chosen(row) })}
-                    >
-                      {applying(row, "pending") ? t("integrations.applying") : t("integrations.approve")}</button>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <div className="admin-console__subsection">
+        <h3 className="admin-console__subtitle">{t("integrations.pendingTitle")}</h3>
+        <p className="admin-console__lead">
+          {canGrant ? t("integrations.pendingLead") : t("integrations.pendingLeadReadOnly")}</p>
+        {pending.length === 0 ? (
+          <p className="admin-console__hint">
+            {t("integrations.pendingNone")}</p>
+        ) : (
+          <div className="admin-console__table-wrap">
+            <table className="admin-console__table">
+              <thead>
+                <tr>
+                  <th>{t("integrations.consumer")}</th>
+                  <th>{t("integrations.contract")}</th>
+                  <th>{t("integrations.provider")}</th>
+                  <th>{t("integrations.requested")}</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {pending.map((row) => (
+                  <tr key={rowKey(row)}>
+                    <td className="admin-console__mono">{row.consumer}</td>
+                    <td><code>{row.contract}</code></td>
+                    <td>{row.provider}</td>
+                    <td>
+                      {row.bindingCapabilities.length === 0 ? (
+                        <span>{t("integrations.asksForNothing")}</span>
+                      ) : (
+                        row.bindingCapabilities.map((cap) => (
+                          <label key={cap} className="admin-console__checkbox">
+                            <input
+                              type="checkbox"
+                              checked={chosen(row).includes(cap)}
+                              disabled={!canGrant || write.isPending}
+                              onChange={() => toggle(row, cap)}
+                            />{" "}
+                            <code>{cap}</code>
+                          </label>
+                        ))
+                      )}
+                      {outcome(row, "pending")}
+                    </td>
+                    <td className="admin-console__cell-end">
+                      {canGrant ? (
+                        <button
+                          type="button"
+                          className={`admin-console__btn admin-console__btn--primary${
+                            applying(row, "pending") ? " admin-console__btn--waiting" : ""}`}
+                          disabled={write.isPending || applying(row, "pending") || chosen(row).length === 0}
+                          onClick={() => write.mutate({ row, granted: chosen(row) })}
+                        >
+                          {applying(row, "pending") ? t("integrations.applying") : t("integrations.approve")}</button>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
-      <h3 className="admin-console__subtitle">{t("integrations.grantedTitle")}</h3>
-      {granted.length === 0 ? (
-        <p className="admin-console__hint" style={{ marginBottom: "1.5rem" }}>
-          {t("integrations.grantedNone")}</p>
-      ) : (
-        <table className="admin-console__table" style={{ marginBottom: "2rem" }}>
-          <thead>
-            <tr>
-              <th>{t("integrations.consumer")}</th>
-              <th>{t("integrations.contract")}</th>
-              <th>{t("integrations.provider")}</th>
-              <th>{t("integrations.granted")}</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {granted.map((row) => (
-              <tr key={rowKey(row)}>
-                <td style={{ fontWeight: 600 }}>{row.consumer}</td>
-                <td><code>{row.contract}</code></td>
-                <td>{row.provider}</td>
-                <td>
-                  <code>{row.grantedCapabilities.join(", ")}</code>
-                  {row.ungranted.length > 0 ? (
-                    <div className="admin-console__hint">
-                      {t("integrations.notGranted", { capabilities: row.ungranted.join(", ") })}</div>
-                  ) : null}
-                  {outcome(row, "granted")}
-                </td>
-                <td style={{ textAlign: "right" }}>
-                  {canGrant ? (
-                    <button
-                      type="button"
-                      className={`admin-console__btn${applying(row, "granted") ? " admin-console__btn--waiting" : ""}`}
-                      disabled={write.isPending || applying(row, "granted")}
-                      onClick={() => write.mutate({ row, granted: null })}
-                    >
-                      {applying(row, "granted") ? t("integrations.applying") : t("integrations.withdraw")}</button>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <div className="admin-console__subsection">
+        <h3 className="admin-console__subtitle">{t("integrations.grantedTitle")}</h3>
+        {granted.length === 0 ? (
+          <p className="admin-console__hint">
+            {t("integrations.grantedNone")}</p>
+        ) : (
+          <div className="admin-console__table-wrap">
+            <table className="admin-console__table">
+              <thead>
+                <tr>
+                  <th>{t("integrations.consumer")}</th>
+                  <th>{t("integrations.contract")}</th>
+                  <th>{t("integrations.provider")}</th>
+                  <th>{t("integrations.granted")}</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {granted.map((row) => (
+                  <tr key={rowKey(row)}>
+                    <td className="admin-console__mono">{row.consumer}</td>
+                    <td><code>{row.contract}</code></td>
+                    <td>{row.provider}</td>
+                    <td>
+                      <code>{row.grantedCapabilities.join(", ")}</code>
+                      {row.ungranted.length > 0 ? (
+                        <div className="admin-console__hint">
+                          {t("integrations.notGranted", { capabilities: row.ungranted.join(", ") })}</div>
+                      ) : null}
+                      {outcome(row, "granted")}
+                    </td>
+                    <td className="admin-console__cell-end">
+                      {canGrant ? (
+                        <button
+                          type="button"
+                          className={`admin-console__btn${applying(row, "granted") ? " admin-console__btn--waiting" : ""}`}
+                          disabled={write.isPending || applying(row, "granted")}
+                          onClick={() => write.mutate({ row, granted: null })}
+                        >
+                          {applying(row, "granted") ? t("integrations.applying") : t("integrations.withdraw")}</button>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </>
   );
 }
@@ -271,115 +279,125 @@ export function IntegrationsSection({ tenant }: IntegrationsSectionProps) {
             {t("integrations.integrationsGrants")}</h2>
           <p className="admin-console__lead">
             {t("integrations.activeIntegrationbindingsAreOperatorWired")}</p>
-          <p className="admin-console__meta admin-console__mono">
-            {summary.bindingCount} binding{summary.bindingCount === 1 ? "" : "s"} ·{" "}
-            {summary.grantCount} grant{summary.grantCount === 1 ? "" : "s"} ·{" "}
-            {summary.grantReadyCount} ready
+          <p className="admin-console__meta">
+            {t("integrations.summary", { bindings: summary.bindingCount, grants: summary.grantCount, ready: summary.grantReadyCount })}
           </p>
         </div>
       </header>
 
       <IntegrationApprovals tenant={tenant} rows={effectiveAccess} grants={grants} />
 
-      <h3 className="admin-console__subtitle">{t("integrations.effectiveAccess")}</h3>
-      {effectiveAccess.length === 0 ? (
-        <p className="admin-console__hint" style={{ marginBottom: "1.5rem" }}>
-          {t("integrations.noIntegrationBindingsToPreview")}</p>
-      ) : (
-        <table className="admin-console__table" style={{ marginBottom: "2rem" }}>
-          <thead>
-            <tr>
-              <th>{t("integrations.contract")}</th>
-              <th>{t("integrations.consumerProvider")}</th>
-              <th>{t("integrations.bound")}</th>
-              <th>{t("integrations.granted")}</th>
-              <th>{t("integrations.grantPhase")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {effectiveAccess.map((row) => (
-              <tr key={`${row.consumer}-${row.contract}`}>
-                <td><code>{row.contract}</code></td>
-                <td>
-                  {row.consumer} → {row.provider}
-                </td>
-                <td>{row.bindingCapabilities.join(", ") || "—"}</td>
-                <td>{row.grantedCapabilities.join(", ") || "—"}</td>
-                <td>{row.grantPhase || "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <div className="admin-console__subsection">
+        <h3 className="admin-console__subtitle">{t("integrations.effectiveAccess")}</h3>
+        {effectiveAccess.length === 0 ? (
+          <p className="admin-console__hint">
+            {t("integrations.noIntegrationBindingsToPreview")}</p>
+        ) : (
+          <div className="admin-console__table-wrap">
+            <table className="admin-console__table">
+              <thead>
+                <tr>
+                  <th>{t("integrations.contract")}</th>
+                  <th>{t("integrations.consumerProvider")}</th>
+                  <th>{t("integrations.bound")}</th>
+                  <th>{t("integrations.granted")}</th>
+                  <th>{t("integrations.grantPhase")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {effectiveAccess.map((row) => (
+                  <tr key={`${row.consumer}-${row.contract}`}>
+                    <td><code>{row.contract}</code></td>
+                    <td>
+                      {row.consumer} → {row.provider}
+                    </td>
+                    <td>{row.bindingCapabilities.join(", ") || "—"}</td>
+                    <td>{row.grantedCapabilities.join(", ") || "—"}</td>
+                    <td>{row.grantPhase || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
-      <h3 className="admin-console__subtitle">{t("integrations.bindings")}</h3>
-      {bindings.length === 0 ? (
-        <p className="admin-console__hint" style={{ marginBottom: "1.5rem" }}>
-          {t("integrations.noActiveIntegrationBindings")}</p>
-      ) : (
-        <table className="admin-console__table" style={{ marginBottom: "2rem" }}>
-          <thead>
-            <tr>
-              <th>{t("integrations.contract2")}</th>
-              <th>{t("integrations.consumer")}</th>
-              <th>{t("integrations.provider")}</th>
-              <th>{t("integrations.capabilities")}</th>
-              <th>{t("integrations.state")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {bindings.map((b) => (
-              <tr key={b.name}>
-                <td><code>{b.contract}</code></td>
-                <td>{b.consumer}</td>
-                <td>{b.provider}</td>
-                <td>{b.capabilities.join(", ") || "—"}</td>
-                <td>{b.state || "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <div className="admin-console__subsection">
+        <h3 className="admin-console__subtitle">{t("integrations.bindings")}</h3>
+        {bindings.length === 0 ? (
+          <p className="admin-console__hint">
+            {t("integrations.noActiveIntegrationBindings")}</p>
+        ) : (
+          <div className="admin-console__table-wrap">
+            <table className="admin-console__table">
+              <thead>
+                <tr>
+                  <th>{t("integrations.contract2")}</th>
+                  <th>{t("integrations.consumer")}</th>
+                  <th>{t("integrations.provider")}</th>
+                  <th>{t("integrations.capabilities")}</th>
+                  <th>{t("integrations.state")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bindings.map((b) => (
+                  <tr key={b.name}>
+                    <td><code>{b.contract}</code></td>
+                    <td>{b.consumer}</td>
+                    <td>{b.provider}</td>
+                    <td>{b.capabilities.join(", ") || "—"}</td>
+                    <td>{b.state || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
-      <h3 className="admin-console__subtitle">{t("integrations.appGrants")}</h3>
-      {grants.length === 0 ? (
-        <p className="admin-console__hint">
-          {t("integrations.noAppgrantObjectsYetCreated")}</p>
-      ) : (
-        <table className="admin-console__table" style={{ maxWidth: "36rem", marginBottom: "2rem" }}>
-          <thead>
-            <tr>
-              <th>{t("integrations.app")}</th>
-              <th>{t("integrations.phase")}</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {grants.map((grant) => (
-              <tr key={grant.name}>
-                <td style={{ fontWeight: 600 }}>{grant.app}</td>
-                <td>{grant.phase || "Pending"}</td>
-                <td style={{ textAlign: "right" }}>
-                  <button
-                    type="button"
-                    className="admin-console__btn"
-                    onClick={() => setEditing(grant)}
-                  >
-                    {t("integrations.editGrant")}</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <div className="admin-console__subsection">
+        <h3 className="admin-console__subtitle">{t("integrations.appGrants")}</h3>
+        {grants.length === 0 ? (
+          <p className="admin-console__hint">
+            {t("integrations.noAppgrantObjectsYetCreated")}</p>
+        ) : (
+          <div className="admin-console__table-wrap">
+            <table className="admin-console__table">
+              <thead>
+                <tr>
+                  <th>{t("integrations.app")}</th>
+                  <th>{t("integrations.phase")}</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {grants.map((grant) => (
+                  <tr key={grant.name}>
+                    <td className="admin-console__mono">{grant.app}</td>
+                    <td>{grant.phase || "Pending"}</td>
+                    <td className="admin-console__cell-end">
+                      <button
+                        type="button"
+                        className="admin-console__btn"
+                        onClick={() => setEditing(grant)}
+                      >
+                        {t("integrations.editGrant")}</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {editing ? (
-        <div className="admin-console__edit-panel" style={{ maxWidth: "36rem", marginTop: "1rem" }}>
+        <div className="admin-console__edit-panel admin-console__edit-panel--narrow">
           <div className="admin-console__edit-panel-header">
             <div>
-              <div style={{ fontWeight: 600, fontSize: "0.9375rem" }}>
+              <div className="admin-console__edit-panel-title">
                 {t("integrations.editGrant2")}</div>
-              <div className="admin-console__mono" style={{ fontSize: "0.8125rem", color: "var(--gtn-ink-4)" }}>
+              <div className="admin-console__mono admin-console__hint">
                 {editing.app}
               </div>
             </div>
@@ -387,7 +405,7 @@ export function IntegrationsSection({ tenant }: IntegrationsSectionProps) {
               {t("integrations.close")}</button>
           </div>
 
-          <div className="admin-console__edit-panel-body" style={{ padding: "1rem" }}>
+          <div className="admin-console__edit-panel-body admin-console__edit-panel-body--padded">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -395,7 +413,7 @@ export function IntegrationsSection({ tenant }: IntegrationsSectionProps) {
               }}
             >
               {editing.consume.map((entry, index) => (
-                <div key={entry.contract} className="admin-console__field" style={{ marginBottom: "1rem" }}>
+                <div key={entry.contract} className="admin-console__field">
                   <label htmlFor={`grant-${entry.contract}`}>
                     {entry.contract} {t("integrations.capabilitiesCommaSeparated")}</label>
                   <input
@@ -420,7 +438,7 @@ export function IntegrationsSection({ tenant }: IntegrationsSectionProps) {
                   className="admin-console__btn admin-console__btn--primary"
                   disabled={saveMutation.isPending}
                 >
-                  {saveMutation.isPending ? "Saving…" : "Save"}
+                  {saveMutation.isPending ? t("integrations.saving") : t("integrations.save")}
                 </button>
                 <button type="button" className="admin-console__btn" onClick={() => setEditing(null)}>
                   {t("integrations.cancel")}</button>

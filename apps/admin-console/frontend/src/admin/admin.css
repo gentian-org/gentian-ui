@@ -277,6 +277,11 @@
   background: var(--gtn-paper-0);
 }
 
+/* A row's own buttons sit at its end, under the header's empty cell. */
+.admin-console__table td.admin-console__cell-end {
+  text-align: right;
+}
+
 .admin-console__table--numeric td {
   font-family: var(--gtn-font-mono);
   font-size: 0.9375rem;
@@ -1061,6 +1066,8 @@
 .admin-console__notice > p {
   flex: 1 1 18rem;
   margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
 }
 
 .admin-console__hint {
@@ -1076,6 +1083,21 @@
 .admin-console__label > .admin-console__hint {
   display: block;
   margin-top: 0.3rem;
+}
+
+/* The same for a hint under a box in a plain field caption: own line, normal
+   weight, so a long explanation does not lengthen the caption and push the
+   box below its neighbors in a row. */
+.admin-console__field label > .admin-console__hint {
+  display: block;
+  margin-top: 0.3rem;
+  font-weight: 400;
+}
+
+/* A field or a fieldset that stands outside a form is kept to a form's width. */
+.admin-console__field--narrow,
+.admin-console__fieldset--narrow {
+  max-width: 36rem;
 }
 
 .admin-console__error,
@@ -1370,6 +1392,19 @@
 
 .admin-console__edit-panel-body {
   padding: 0;
+}
+
+.admin-console__edit-panel--narrow {
+  max-width: 36rem;
+}
+
+.admin-console__edit-panel-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.admin-console__edit-panel-body--padded {
+  padding: 1rem;
 }
 
 .admin-console__edit-row {

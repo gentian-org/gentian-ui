@@ -896,7 +896,7 @@ export function IntegrationsPart({
                           <div className="admin-console__hint">{t("apps.integrationCommitted")}</div>
                         ) : null}
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      <td className="admin-console__cell-end">
                         {!consumes || !canGrant ? null : granted ? (
                           <button
                             type="button"

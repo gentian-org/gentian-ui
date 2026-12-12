@@ -429,6 +429,7 @@ export function ModelsSection() {
                     placeholder={"https://"}
                     onChange={(e) => setProvider(at, { apiBase: e.target.value })}
                   />
+                  <span className="admin-console__hint">{t("models.apiBaseHint")}</span>
                   {missing(`p${at}.apiBase`)}
                 </label>
                 <label>

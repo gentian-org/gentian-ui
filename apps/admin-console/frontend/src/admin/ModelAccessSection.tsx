@@ -191,7 +191,7 @@ export function ModelAccessSection({ tenant, isClusterAdmin }: ModelAccessSectio
   };
 
   const tenantPicker = isClusterAdmin ? (
-    <div className="admin-console__field">
+    <div className="admin-console__field admin-console__field--narrow">
       <label className="admin-console__label" htmlFor="ma-tenant">
         <span className="admin-console__label-text">{t("modelAccess.tenant")}</span>
         <select id="ma-tenant" value={selected} onChange={(e) => pick(e.target.value)}>
