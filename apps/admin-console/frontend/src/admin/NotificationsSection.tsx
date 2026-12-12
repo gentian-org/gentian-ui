@@ -239,33 +239,35 @@ export function NotificationsSection({ tenant, isPlatformAdmin }: NotificationsS
         {notifications.length === 0 ? (
           <p className="admin-console__hint">{t("notifications.noNotificationsPublishedForThis")}</p>
         ) : (
-          <table className="admin-console__table">
-            <thead>
-              <tr>
-                <th>{t("notifications.published2")}</th>
-                <th>{t("notifications.title2")}</th>
-                <th>{t("notifications.severity2")}</th>
-                <th>{t("notifications.audience2")}</th>
-                <th>{t("notifications.publisher")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {notifications.map((notification) => (
-                <tr key={notification.id}>
-                  <td>{formatPublishedAt(notification.publishedAt)}</td>
-                  <td>
-                    <strong>{notification.title}</strong>
-                    <div className="admin-console__mono" style={{ marginTop: "0.25rem" }}>
-                      {notification.body}
-                    </div>
-                  </td>
-                  <td>{notification.severity}</td>
-                  <td>{audienceLabel(notification.audience, own, t)}</td>
-                  <td>{notification.publisher}</td>
+          <div className="admin-console__table-wrap">
+            <table className="admin-console__table">
+              <thead>
+                <tr>
+                  <th>{t("notifications.published2")}</th>
+                  <th>{t("notifications.title2")}</th>
+                  <th>{t("notifications.severity2")}</th>
+                  <th>{t("notifications.audience2")}</th>
+                  <th>{t("notifications.publisher")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {notifications.map((notification) => (
+                  <tr key={notification.id}>
+                    <td>{formatPublishedAt(notification.publishedAt)}</td>
+                    <td>
+                      <strong>{notification.title}</strong>
+                      <div className="admin-console__hint">
+                        {notification.body}
+                      </div>
+                    </td>
+                    <td>{notification.severity}</td>
+                    <td>{audienceLabel(notification.audience, own, t)}</td>
+                    <td>{notification.publisher}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </section>
