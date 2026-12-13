@@ -1,6 +1,6 @@
 [project]
 name = "gentian-app-runtime"
-version = "0.1.0"
+version = "0.1.1"
 description = "What the platform's apps share: token verification, tenant scoping, the origin check, security headers, drop-ins and extensions"
 requires-python = ">=3.12,<4.0"
 license = "MPL-2.0 AND Apache-2.0"
