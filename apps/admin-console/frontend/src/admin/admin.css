@@ -1215,6 +1215,26 @@
   text-align: center;
 }
 
+/* "Nobody" in a table cell is a word, not an empty list: no frame or padding. */
+.admin-console__table .admin-console__empty {
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+}
+
+/* A note under a table belongs to it, a little apart from its frame. */
+.admin-console__table-note {
+  margin-top: 0.5rem;
+}
+
+/* Several chips in one cell, apart from each other and wrapping. */
+.admin-console__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
 .admin-console__loading {
   padding: 1rem 0;
   color: var(--gtn-ink-4);
