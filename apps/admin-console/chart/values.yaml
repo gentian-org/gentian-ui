@@ -80,6 +80,10 @@ auth:
   # The issuer the forwarded token is verified against: the zone's realm on
   # the identity provider.
   issuer: ""
+  # The identity provider's base address inside the cluster, where the API
+  # fetches the realm's signing keys. Empty, it fetches them at the issuer.
+  # The operator sets it.
+  jwksBaseURL: ""
   # The client whose tokens the API accepts: the bundle's own under pkce, the
   # zone's under edge.
   clientId: ""

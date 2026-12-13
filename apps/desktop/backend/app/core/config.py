@@ -107,23 +107,10 @@ class Settings(BaseSettings):
     openfga_api_token: str | None = Field(default=None, alias="OPENFGA_API_TOKEN")
     openfga_authzen_enabled: bool = Field(default=False, alias="OPENFGA_AUTHZEN_ENABLED")
 
-    # Keycloak's in-cluster base URL, NOT an administrator credential.
-    #
-    # It is used to reach the realm's public endpoints -- JWKS, and the account
-    # API with the caller's own token -- over the cluster network rather than
-    # out through the gateway and back. The name predates the split and is now
-    # misleading; it is spelled this way because gentian-os sets it, and
-    # renaming it is a change on both sides.
-    #
-    # KEYCLOAK_ADMIN_USERNAME and KEYCLOAK_ADMIN_PASSWORD are gone. They were a
-    # Keycloak administrator credential, read by four services that could list
-    # and write every account in the realm: the bundled administration console,
-    # its audit fetcher, its security-policy store, and a group lookup on the
-    # sign-in path. Nothing supplied them on v5, so the credential was latent
-    # rather than live -- and latent is not the same as absent. The director
-    # holds one per realm now, and every write through it is checked against
-    # OpenFGA with the caller's own token (gentian-os S7A.6 and S7A.17).
-    keycloak_admin_url: str | None = Field(default=None, alias="KEYCLOAK_ADMIN_URL")
+    # The identity provider's base address inside the cluster, where the
+    # realm's signing keys are fetched (gentian_app_runtime.auth). The issuer
+    # a token must carry stays OIDC_ISSUER. Unset, they are fetched there.
+    oidc_jwks_base_url: str | None = Field(default=None, alias="OIDC_JWKS_BASE_URL")
 
 
     matrix_bridge_password: str | None = Field(default=None, alias="MATRIX_BRIDGE_PASSWORD")
@@ -176,27 +163,6 @@ class Settings(BaseSettings):
         if "/realms/" in issuer:
             return issuer[: issuer.index("/realms/")] + f"/realms/{realm}"
         return f"{self.idp_public_base_url.rstrip('/')}/realms/{realm}"
-
-    @property
-    def oidc_realm_base_url(self) -> str | None:
-        """Realm OIDC base URL for JWKS/userinfo (prefer in-cluster Keycloak)."""
-        issuer = (self.oidc_issuer or "").rstrip("/")
-        if not issuer:
-            return None
-        if self.keycloak_admin_url and "/realms/" in issuer:
-            realm_path = issuer[issuer.index("/realms/") :]
-            return self.keycloak_admin_url.rstrip("/") + realm_path
-        return issuer
-
-    @property
-    def oidc_jwks_url(self) -> str | None:
-        base = self.oidc_realm_base_url
-        return f"{base}/protocol/openid-connect/certs" if base else None
-
-    @property
-    def oidc_userinfo_url(self) -> str | None:
-        base = self.oidc_realm_base_url
-        return f"{base}/protocol/openid-connect/userinfo" if base else None
 
     @property
     def expected_audience(self) -> str | None:

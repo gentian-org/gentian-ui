@@ -67,6 +67,10 @@ spec:
             - name: OIDC_CLIENT_ID
               value: {{ .Values.auth.clientId | quote }}
             {{- end }}
+            {{- if and .Values.auth.jwksBaseURL (not (hasKey (default dict .Values.api.env) "OIDC_JWKS_BASE_URL")) }}
+            - name: OIDC_JWKS_BASE_URL
+              value: {{ .Values.auth.jwksBaseURL | quote }}
+            {{- end }}
             {{- if and .Values.auth.audience (not (hasKey (default dict .Values.api.env) "OIDC_AUDIENCE")) }}
             - name: OIDC_AUDIENCE
               value: {{ .Values.auth.audience | quote }}
