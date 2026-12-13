@@ -111,6 +111,10 @@ auth:
   # The issuer the forwarded token is verified against in edge mode: the
   # zone's realm on the identity provider. The operator sets it.
   issuer: ""
+  # The identity provider's base address inside the cluster, where the API
+  # fetches the realm's signing keys. Empty, it fetches them at the issuer.
+  # The operator sets it.
+  jwksBaseURL: ""
   # The audience that token must carry: the director's, because that is who
   # the zone's token is minted for. The operator sets it.
   audience: ""

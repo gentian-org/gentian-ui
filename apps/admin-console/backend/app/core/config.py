@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     tenant_namespace: str = Field(default="tenant-demo", alias="TENANT_NAMESPACE")
 
     oidc_issuer: str | None = Field(default=None, alias="OIDC_ISSUER")
+    # The identity provider's base address inside the cluster, where the
+    # realm's signing keys are fetched (gentian_app_runtime.auth). The issuer
+    # a token must carry stays OIDC_ISSUER. Unset, they are fetched there.
+    oidc_jwks_base_url: str | None = Field(default=None, alias="OIDC_JWKS_BASE_URL")
     oidc_client_id: str | None = Field(default=None, alias="OIDC_CLIENT_ID")
     oidc_client_secret: str | None = Field(default=None, alias="OIDC_CLIENT_SECRET")
     # The audience a bearer must carry. Under edge this is the director's,

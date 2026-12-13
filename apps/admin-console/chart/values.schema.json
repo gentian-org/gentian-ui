@@ -48,6 +48,7 @@
           "description": "pkce: the bundle runs the code flow. edge: the platform's Gateway holds the session and forwards the zone's token; the bundle holds nothing."
         },
         "issuer": { "type": "string", "description": "The issuer the forwarded token is verified against. The operator sets it under edge." },
+        "jwksBaseURL": { "type": "string", "description": "The identity provider's base address inside the cluster, where the API fetches the realm's signing keys. Empty, at the issuer. The operator sets it." },
         "clientId": { "type": "string", "description": "The client whose tokens the API accepts: the zone's under edge." },
         "audience": { "type": "string", "description": "The audience the forwarded token must carry under edge: the director's." },
         "scopes": { "type": "string" }

@@ -41,7 +41,9 @@ def jwks(keypair, monkeypatch):
     _, public = keypair
     jwk = jwt.algorithms.RSAAlgorithm.to_jwk(public, as_dict=True)
     jwk["kid"] = KID
-    monkeypatch.setattr(auth, "_jwks", lambda issuer, refresh=False: {"keys": [jwk]})
+    monkeypatch.setattr(
+        auth, "_jwks", lambda issuer, refresh=False, keys_base=None: {"keys": [jwk]}
+    )
     auth._jwks_cache.clear()
 
 
@@ -139,7 +141,7 @@ def test_an_unknown_signing_key_is_refused_after_one_refresh(keypair, monkeypatc
     outage; a key the issuer never published is refused."""
     calls = []
 
-    def fetch(issuer, refresh=False):
+    def fetch(issuer, refresh=False, keys_base=None):
         calls.append(refresh)
         return {"keys": []}
 
@@ -216,7 +218,7 @@ def test_only_auth_disabled_stands_in_a_user():
 
 
 def test_keys_that_cannot_be_read_are_not_the_callers_fault(keypair, monkeypatch):
-    def down(issuer, refresh=False):
+    def down(issuer, refresh=False, keys_base=None):
         raise httpx.ConnectError("down")
 
     monkeypatch.setattr(auth, "_jwks", down)
@@ -229,3 +231,31 @@ def test_session_key_is_the_person_and_their_session():
     assert auth.session_key({"sub": "ada", "sid": "s1"}) == "ada\ns1"
     with pytest.raises(HTTPException):
         auth.session_key({})
+
+
+def test_the_keys_are_fetched_where_the_component_is_told():
+    """Told the identity provider's address inside the cluster, the keys are
+    fetched there under the issuer's realm; told nothing, at the issuer."""
+    issuer = "https://id.example.org/auth/realms/acme"
+    assert auth._keys_url(issuer, None) == issuer + "/protocol/openid-connect/certs"
+    assert (
+        auth._keys_url(issuer + "/", "http://keycloak.identity.svc:8080/auth/")
+        == "http://keycloak.identity.svc:8080/auth/realms/acme/protocol/openid-connect/certs"
+    )
+
+
+def test_the_issuer_a_token_must_carry_is_not_the_keys_address(keypair, monkeypatch):
+    seen = {}
+    _, public = keypair
+    jwk = jwt.algorithms.RSAAlgorithm.to_jwk(public, as_dict=True)
+    jwk["kid"] = KID
+
+    def fetch(issuer, refresh=False, keys_base=None):
+        seen["keys_base"] = keys_base
+        return {"keys": [jwk]}
+
+    monkeypatch.setattr(auth, "_jwks", fetch)
+    told = settings()
+    told.oidc_jwks_base_url = "http://keycloak.identity.svc:8080/auth"
+    assert auth.decode_token(token(keypair), told)["iss"] == told.oidc_issuer
+    assert seen["keys_base"] == "http://keycloak.identity.svc:8080/auth"
