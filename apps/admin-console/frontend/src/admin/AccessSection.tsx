@@ -594,15 +594,17 @@ export function AppAccessView({ profile }: { profile: string }) {
                   {binding.holders.length === 0 ? (
                     <span className="admin-console__empty">{t("access.nobody")}</span>
                   ) : (
-                    binding.holders.map((holder) => (
-                      <HolderBadge
-                        key={`${holder.kind}/${holder.name}`}
-                        holder={holder}
-                        own={own}
-                        teams={teams}
-                        people={people}
-                      />
-                    ))
+                    <span className="admin-console__badges">
+                      {binding.holders.map((holder) => (
+                        <HolderBadge
+                          key={`${holder.kind}/${holder.name}`}
+                          holder={holder}
+                          own={own}
+                          teams={teams}
+                          people={people}
+                        />
+                      ))}
+                    </span>
                   )}
                 </td>
                 <td>
