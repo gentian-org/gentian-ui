@@ -21,7 +21,7 @@ def signed(monkeypatch):
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     jwk = jwt.algorithms.RSAAlgorithm.to_jwk(key.public_key(), as_dict=True)
     jwk["kid"] = "k"
-    monkeypatch.setattr(runtime, "_jwks", lambda issuer, refresh=False: {"keys": [jwk]})
+    monkeypatch.setattr(runtime, "_jwks", lambda issuer, refresh=False, keys_base=None: {"keys": [jwk]})
 
     def sign(**claims) -> HTTPAuthorizationCredentials:
         body = {"sub": "alice", "iss": OWN, "aud": "gentian-director", "exp": time.time() + 60}

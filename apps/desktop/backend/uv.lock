@@ -588,8 +588,8 @@ wheels = [
 
 [[package]]
 name = "gentian-app-runtime"
-version = "0.1.0"
-source = { url = "https://github.com/gentian-org/gentian-ui/releases/download/app-runtime-v0.1.0/gentian_app_runtime-0.1.0-py3-none-any.whl" }
+version = "0.1.1"
+source = { url = "https://github.com/gentian-org/gentian-ui/releases/download/app-runtime-v0.1.1/gentian_app_runtime-0.1.1-py3-none-any.whl" }
 dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
@@ -597,7 +597,7 @@ dependencies = [
     { name = "pyyaml" },
 ]
 wheels = [
-    { url = "https://github.com/gentian-org/gentian-ui/releases/download/app-runtime-v0.1.0/gentian_app_runtime-0.1.0-py3-none-any.whl", hash = "sha256:e11c41c133a0b9ce5c58de15ae46c25ab99b3ba803803a6a691f5843e6241a27" },
+    { url = "https://github.com/gentian-org/gentian-ui/releases/download/app-runtime-v0.1.1/gentian_app_runtime-0.1.1-py3-none-any.whl", hash = "sha256:dee0f3eaf2069d0ebfe8f4a6fd02934cef64a3793b0a8ddd9f1b9beacf770220" },
 ]
 
 [package.metadata]
@@ -641,7 +641,7 @@ dev = [
 requires-dist = [
     { name = "email-validator", specifier = ">=2.2.0" },
     { name = "fastapi", specifier = ">=0.115.0" },
-    { name = "gentian-app-runtime", url = "https://github.com/gentian-org/gentian-ui/releases/download/app-runtime-v0.1.0/gentian_app_runtime-0.1.0-py3-none-any.whl" },
+    { name = "gentian-app-runtime", url = "https://github.com/gentian-org/gentian-ui/releases/download/app-runtime-v0.1.1/gentian_app_runtime-0.1.1-py3-none-any.whl" },
     { name = "httpx", specifier = ">=0.28.0" },
     { name = "kubernetes", specifier = ">=31.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2.0" },
