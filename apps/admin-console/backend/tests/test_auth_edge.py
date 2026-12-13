@@ -38,7 +38,7 @@ def jwks(keypair, monkeypatch):
     _, public = keypair
     jwk = jwt.algorithms.RSAAlgorithm.to_jwk(public, as_dict=True)
     jwk["kid"] = KID
-    monkeypatch.setattr(auth, "_jwks", lambda issuer, refresh=False: {"keys": [jwk]})
+    monkeypatch.setattr(auth, "_jwks", lambda issuer, refresh=False, keys_base=None: {"keys": [jwk]})
     auth._jwks_cache.clear()
 
 
@@ -125,7 +125,7 @@ def test_an_unknown_signing_key_is_refused_after_one_refresh(keypair, monkeypatc
     outage; a key the issuer never published is refused."""
     calls = []
 
-    def fetch(issuer, refresh=False):
+    def fetch(issuer, refresh=False, keys_base=None):
         calls.append(refresh)
         return {"keys": []}
 
