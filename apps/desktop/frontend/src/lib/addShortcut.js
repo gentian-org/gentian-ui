@@ -51,6 +51,19 @@ function sameAddress(a, b) {
 }
 
 /**
+ * A shortcut's title as it is kept: trimmed, 1 to 80 characters, no control
+ * character. Null where the text is not one. The same rule holds for the
+ * title an app asks for and for the one the person writes in its place.
+ * @param {unknown} text
+ */
+export function shortcutTitle(text) {
+  if (typeof text !== "string") return null;
+  const title = text.trim();
+  if (!title || [...title].length > MAX_SHORTCUT_TITLE || CONTROL.test(title)) return null;
+  return title;
+}
+
+/**
  * The shortcut a message asks for, or null to ignore it.
  * @param {{origin: string, source?: unknown, data: unknown}} event
  * @param {{id: string, title: string, icon?: string, launchUrl?: string | null}[]} apps the person's tiles
@@ -64,9 +77,8 @@ export function addShortcutRequest(event, apps, frames) {
   const app = list.find((a) => a.launchUrl && httpsOrigin(a.launchUrl) === event.origin);
   if (!app) return null;
 
-  if (typeof data.title !== "string") return null;
-  const title = data.title.trim();
-  if (!title || [...title].length > MAX_SHORTCUT_TITLE || CONTROL.test(title)) return null;
+  const title = shortcutTitle(data.title);
+  if (!title) return null;
 
   if (typeof data.url !== "string" || !HTTPS_URL.test(data.url) || data.url.includes("\\")) return null;
   let url;

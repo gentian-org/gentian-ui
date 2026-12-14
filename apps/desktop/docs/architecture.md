@@ -65,7 +65,9 @@ cannot name a picture.
 
 The desktop then asks the person in a dialog of its own, which names the
 asking app, the title and the address's path, with **Add** and **Cancel**.
-Only **Add** stores the tile. When the person has a link tile to that address
+The title is a field the person may change before adding, held to the same
+rule as the requested one; the address stays as the app asked. Only **Add**
+stores the tile. When the person has a link tile to that address
 already, the dialog says so and offers **Close** only. One dialog is open at a
 time: a valid request that arrives while one is open is answered
 `added: false` and not shown.

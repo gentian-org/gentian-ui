@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ShellApp } from "@/api/client";
-import { ADD_SHORTCUT_RESULT, addShortcutRequest, freeTilePosition, hasLinkTile } from "@/lib/addShortcut";
+import {
+  ADD_SHORTCUT_RESULT,
+  MAX_SHORTCUT_TITLE,
+  addShortcutRequest,
+  freeTilePosition,
+  hasLinkTile,
+  shortcutTitle,
+} from "@/lib/addShortcut";
 import { APP_MENU_HEIGHT } from "@/lib/windows";
 import { addLinkTile, usePrefsStore } from "@/stores/prefs";
 import { TileImage } from "@/shell/TileImage";
@@ -23,13 +30,15 @@ function desktopFrames(): unknown[] {
 /**
  * A page in one of the windows asks for a shortcut tile to one of its own
  * pages (src/lib/addShortcut.js says which messages are taken), and the person
- * is asked here. One question at a time: a request that arrives while one is
+ * is asked here. They may change the name the app proposed; the address stays
+ * as the app asked. One question at a time: a request that arrives while one is
  * open is answered "not added" and not shown.
  */
 export function ShortcutRequests({ apps }: { apps: ShellApp[] }) {
   const { t } = useTranslation();
   const tiles = usePrefsStore((s) => s.customPrefs.desktopTiles);
   const [request, setRequest] = useState<ShortcutRequest | null>(null);
+  const [name, setName] = useState("");
   const open = useRef(false);
 
   useEffect(() => {
@@ -50,6 +59,7 @@ export function ShortcutRequests({ apps }: { apps: ShellApp[] }) {
         return;
       }
       open.current = true;
+      setName(asked.title);
       setRequest({ ...asked, answer });
     }
     window.addEventListener("message", onMessage);
@@ -59,6 +69,7 @@ export function ShortcutRequests({ apps }: { apps: ShellApp[] }) {
   if (!request) return null;
 
   const exists = hasLinkTile(tiles, request.url);
+  const title = shortcutTitle(name);
 
   function finish(added: boolean) {
     request?.answer(added);
@@ -67,10 +78,10 @@ export function ShortcutRequests({ apps }: { apps: ShellApp[] }) {
   }
 
   function add() {
-    if (!request || exists) return;
+    if (!request || exists || !title) return;
     void addLinkTile({
       id: crypto.randomUUID(),
-      title: request.title,
+      title,
       icon: request.app.icon,
       url: request.url,
       openMode: "iframe",
@@ -99,14 +110,36 @@ export function ShortcutRequests({ apps }: { apps: ShellApp[] }) {
           </button>
         </header>
 
-        <div className="customize-modal-form">
+        <form
+          className="customize-modal-form"
+          id="shortcut-request-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            add();
+          }}
+        >
           <p className="shortcut-request-app">
             <TileImage icon={request.app.icon} />
             <span>{t("tile.request.intro", { app: request.app.title })}</span>
           </p>
           <div className="customize-modal-field">
-            <span className="customize-modal-label">{t("tile.request.name")}</span>
-            <p className="shortcut-request-value">{request.title}</p>
+            <label className="customize-modal-label" htmlFor="shortcut-request-name">
+              {t("tile.request.name")}
+            </label>
+            {exists ? (
+              <p className="shortcut-request-value">{request.title}</p>
+            ) : (
+              <input
+                id="shortcut-request-name"
+                type="text"
+                className="customize-modal-input"
+                value={name}
+                maxLength={MAX_SHORTCUT_TITLE}
+                onChange={(e) => setName(e.target.value)}
+                autoFocus
+                required
+              />
+            )}
           </div>
           <div className="customize-modal-field">
             <span className="customize-modal-label">{t("tile.request.opens")}</span>
@@ -115,7 +148,7 @@ export function ShortcutRequests({ apps }: { apps: ShellApp[] }) {
             </p>
           </div>
           {exists && <p className="shortcut-request-value">{t("tile.request.exists")}</p>}
-        </div>
+        </form>
 
         <footer className="customize-modal-footer">
           <div style={{ marginLeft: "auto", display: "flex", gap: "0.5rem" }}>
@@ -128,7 +161,12 @@ export function ShortcutRequests({ apps }: { apps: ShellApp[] }) {
                 <button type="button" className="customize-modal-btn" onClick={() => finish(false)}>
                   {t("tile.request.cancel")}
                 </button>
-                <button type="button" className="customize-modal-btn customize-modal-btn--primary" onClick={add}>
+                <button
+                  type="submit"
+                  form="shortcut-request-form"
+                  className="customize-modal-btn customize-modal-btn--primary"
+                  disabled={!title}
+                >
                   {t("tile.request.add")}
                 </button>
               </>
