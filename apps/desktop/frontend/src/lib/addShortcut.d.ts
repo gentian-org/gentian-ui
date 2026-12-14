@@ -3,6 +3,7 @@
 export const ADD_SHORTCUT: string;
 export const ADD_SHORTCUT_RESULT: string;
 export const MAX_SHORTCUT_TITLE: number;
+export function shortcutTitle(text: unknown): string | null;
 export function addShortcutRequest<A extends { id: string; title: string; icon?: string; launchUrl?: string | null }>(
   event: { origin: string; source?: unknown; data: unknown },
   apps: A[],

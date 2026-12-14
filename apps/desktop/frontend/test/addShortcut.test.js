@@ -11,6 +11,7 @@ import {
   addShortcutRequest,
   freeTilePosition,
   hasLinkTile,
+  shortcutTitle,
 } from "../src/lib/addShortcut.js";
 
 const NOTES = "https://notes.acme.example";
@@ -139,4 +140,13 @@ test("a full or tiny desktop still gets a place", () => {
   assert.deepEqual(freeTilePosition(full, { width: 330, height: 250 }), { x: 20, y: 20 });
   assert.deepEqual(freeTilePosition([], { width: 0, height: 0 }), { x: 20, y: 20 });
   assert.deepEqual(freeTilePosition([at(20, 20), {}], { width: 0, height: 0 }), { x: 20, y: 20 });
+});
+
+test("a title the person writes is held to the rule of a requested one", () => {
+  assert.equal(shortcutTitle("  Unread mail  "), "Unread mail");
+  assert.equal(shortcutTitle("x".repeat(MAX_SHORTCUT_TITLE)), "x".repeat(MAX_SHORTCUT_TITLE));
+  assert.equal(shortcutTitle("x".repeat(MAX_SHORTCUT_TITLE + 1)), null);
+  assert.equal(shortcutTitle("   "), null);
+  assert.equal(shortcutTitle("two\nlines"), null);
+  assert.equal(shortcutTitle(undefined), null);
 });
