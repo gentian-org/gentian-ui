@@ -99,8 +99,9 @@ export function PositionRoleGrid({
 
   if (loading) return <p className="admin-console__loading">{t("positions.loading")}</p>;
   return (
-    <div className="admin-console__field">
-      <span>{t("positions.roles")}</span>
+    <div className="admin-console__subsection">
+      <h4 className="admin-console__subsection-title">{t("positions.roles")}</h4>
+      <p className="admin-console__hint">{t("positions.gridHint")}</p>
       <RoleMatrix
         rows={rows}
         declaredOf={declaredOf}
@@ -112,7 +113,6 @@ export function PositionRoleGrid({
           implied: t("positions.gridImplied"),
         }}
       />
-      <p className="admin-console__hint">{t("positions.gridHint")}</p>
       {loaded && strays.length > 0 ? (
         <>
           <p className="admin-console__hint">{t("positions.gridStrays")}</p>

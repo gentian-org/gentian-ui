@@ -181,10 +181,13 @@ async def invite(
     )
 
 
-# What a person holds in the tenant: their positions, and the roles they were
-# given beside them. Read and changed at the registrar, which asks the
-# operator to write it. The fields relayed are the ones an assignment has:
-# a position, or a role and the app it is held on.
+# What a person holds in the tenant: their positions, their places in teams,
+# and the roles they were given beside them. Read and changed at the
+# registrar, which asks the operator to write it. The fields relayed are the
+# ones an assignment has: a position, a team (with `lead` for leading it), or
+# a role and the app it is held on.
+
+_ASSIGNMENT = ("person", "position", "team", "lead", "app", "role")
 
 
 @router.get("/people/{person}/assignments")
@@ -195,7 +198,7 @@ async def assignments(
     _user: dict = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    """The positions a person was given, and the roles beside them."""
+    """The positions and places in teams a person was given, and the roles beside them."""
     return await _relay(
         settings,
         "GET",
@@ -212,14 +215,8 @@ async def give(
     _user: dict = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    """Give one person a position, or a role beside their positions."""
-    return await _action(
-        settings,
-        tenant,
-        credentials,
-        "give",
-        _fields(payload, ("person", "position", "app", "role")),
-    )
+    """Give one person a position, a place in a team, or a role beside them."""
+    return await _action(settings, tenant, credentials, "give", _fields(payload, _ASSIGNMENT))
 
 
 @router.post("/people/take")
@@ -230,13 +227,24 @@ async def take(
     _user: dict = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    """Take a position, or a role, back from one person."""
-    return await _action(
+    """Take a position, a place in a team, or a role, back from one person."""
+    return await _action(settings, tenant, credentials, "take", _fields(payload, _ASSIGNMENT))
+
+
+@router.get("/teams/{team}/members")
+async def team_members(
+    team: str,
+    tenant: str | None = Query(default=None),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Who is in one of the tenant's teams, and who leads it."""
+    return await _relay(
         settings,
-        tenant,
-        credentials,
-        "take",
-        _fields(payload, ("person", "position", "app", "role")),
+        "GET",
+        f"/v1/tenants/{_tenant(settings, tenant)}/teams/{quote(team, safe='')}/members",
+        bearer_of(credentials),
     )
 
 

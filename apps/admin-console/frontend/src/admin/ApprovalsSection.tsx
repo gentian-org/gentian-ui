@@ -362,8 +362,17 @@ export function AnswerRequest({ approval }: { approval: Approval }) {
         </p>
       ) : null}
       <div className="admin-console__actions">
-        <button type="submit" className="admin-console__btn" disabled={tooShort || noHosts || busy}>
-          {t(declining ? "approvals.declineConfirm" : "approvals.approveConfirm", { privilege: approval.privilege })}
+        <button
+          type="submit"
+          className="admin-console__btn"
+          disabled={tooShort || noHosts || busy}
+          // The button says what it does; which request it answers is in its
+          // row, and in the name a screen reader gives it.
+          aria-label={t(declining ? "approvals.declineConfirmLabel" : "approvals.approveConfirmLabel", {
+            privilege: approval.privilege,
+          })}
+        >
+          {declining ? t("approvals.declineConfirm") : t("approvals.approveConfirm")}
         </button>
         <button type="button" className="admin-console__btn admin-console__btn--quiet" disabled={busy} onClick={() => setOpen(null)}>
           {t("approvals.cancel")}

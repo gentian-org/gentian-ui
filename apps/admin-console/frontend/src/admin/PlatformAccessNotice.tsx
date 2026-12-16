@@ -57,7 +57,7 @@ export function PlatformAccessNotice({ onOpenSecurity }: { onOpenSecurity?: () =
     return null;
   }
   return (
-    <div className="admin-console__notice" role="status">
+    <div className="admin-console__notice admin-console__notice--warning" role="status">
       <p>
         <strong>{t("members.adminsEnterTitle")}</strong>{" "}
         {t(noticeKey(access), { who: access.setBy ?? "", when: access.setAt ? formatDate(access.setAt) : "" })}{" "}
@@ -70,7 +70,9 @@ export function PlatformAccessNotice({ onOpenSecurity }: { onOpenSecurity?: () =
       ) : null}
       <button
         type="button"
-        className="admin-console__btn admin-console__btn--quiet"
+        className="admin-console__close"
+        aria-label={t("members.adminsEnterDismiss")}
+        title={t("members.adminsEnterDismiss")}
         onClick={() => {
           try {
             window.localStorage.setItem(key, "1");
@@ -80,7 +82,7 @@ export function PlatformAccessNotice({ onOpenSecurity }: { onOpenSecurity?: () =
           setPutAway(key);
         }}
       >
-        {t("members.adminsEnterDismiss")}
+        <span aria-hidden="true">✕</span>
       </button>
     </div>
   );

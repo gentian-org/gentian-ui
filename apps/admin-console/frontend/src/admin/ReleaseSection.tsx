@@ -101,7 +101,7 @@ export function ReleaseSection() {
         <p className="admin-console__meta">{t("release.available", { version: status.available, mode: currentMode })}</p>
       ) : null}
       {status.pending ? (
-        <div className="admin-console__callout">
+        <div className="admin-console__notice">
           <p>
             {t("release.pending", { version: status.pending })}{" "}
             {status.pendingNotes ? (
@@ -121,58 +121,62 @@ export function ReleaseSection() {
         </div>
       ) : null}
 
-      <h3 className="admin-console__subtitle">{t("release.setTitle")}</h3>
-      <form
-        className="admin-console__form"
-        onSubmit={(ev) => {
-          ev.preventDefault();
-          if (!version) return;
-          set.mutate({ version, autoUpgrade: mode || currentMode });
-        }}
-      >
-        <label>
-          {t("release.versionLabel")}
-          <input
-            type="text"
-            value={version}
-            placeholder="v0.5.1"
-            pattern="^v[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
-            onChange={(ev) => setVersion(ev.target.value)}
-          />
-        </label>
-        <label>
-          {t("release.modeLabel")}
-          <select value={mode || currentMode} onChange={(ev) => setMode(ev.target.value)}>
-            {MODES.map((m) => (
-              <option key={m} value={m}>
-                {t(`release.mode_${m}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit" className="admin-console__btn" disabled={set.isPending || !version}>
-          {t("release.set")}
-        </button>
-      </form>
+      <div className="admin-console__subsection">
+        <h3 className="admin-console__subtitle">{t("release.setTitle")}</h3>
+        <form
+          className="admin-console__form"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            if (!version) return;
+            set.mutate({ version, autoUpgrade: mode || currentMode });
+          }}
+        >
+          <label className="admin-console__field">
+            <span className="admin-console__label-text">{t("release.versionLabel")}</span>
+            <input
+              type="text"
+              value={version}
+              placeholder="v0.5.1"
+              pattern="^v[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
+              onChange={(ev) => setVersion(ev.target.value)}
+            />
+          </label>
+          <label className="admin-console__field">
+            <span className="admin-console__label-text">{t("release.modeLabel")}</span>
+            <select value={mode || currentMode} onChange={(ev) => setMode(ev.target.value)}>
+              {MODES.map((m) => (
+                <option key={m} value={m}>
+                  {t(`release.mode_${m}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="admin-console__btn" disabled={set.isPending || !version}>
+            {t("release.set")}
+          </button>
+        </form>
+      </div>
 
-      <h3 className="admin-console__subtitle">{t("release.trackTitle")}</h3>
-      <p className="admin-console__meta">{t("release.trackLead")}</p>
-      <form
-        className="admin-console__form"
-        onSubmit={(ev) => {
-          ev.preventDefault();
-          if (!track) return;
-          set.mutate({ track });
-        }}
-      >
-        <label>
-          {t("release.trackLabel")}
-          <input type="text" value={track} onChange={(ev) => setTrack(ev.target.value)} />
-        </label>
-        <button type="submit" className="admin-console__btn" disabled={set.isPending || !track}>
-          {t("release.follow")}
-        </button>
-      </form>
+      <div className="admin-console__subsection">
+        <h3 className="admin-console__subtitle">{t("release.trackTitle")}</h3>
+        <p className="admin-console__lead">{t("release.trackLead")}</p>
+        <form
+          className="admin-console__form"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            if (!track) return;
+            set.mutate({ track });
+          }}
+        >
+          <label className="admin-console__field">
+            <span className="admin-console__label-text">{t("release.trackLabel")}</span>
+            <input type="text" value={track} onChange={(ev) => setTrack(ev.target.value)} />
+          </label>
+          <button type="submit" className="admin-console__btn" disabled={set.isPending || !track}>
+            {t("release.follow")}
+          </button>
+        </form>
+      </div>
     </section>
   );
 }

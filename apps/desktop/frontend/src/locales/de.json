@@ -29,7 +29,17 @@
     "iconWrongType": "Bitte laden Sie ein PNG-, JPEG- oder WebP-Bild hoch.",
     "iconUploadFailed": "Das Bild konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
     "iconPreview": "Vorschau des gewählten Symbols",
-    "deleteConfirm": "Möchten Sie diese Verknüpfung wirklich löschen?"
+    "deleteConfirm": "Möchten Sie diese Verknüpfung wirklich löschen?",
+    "request": {
+      "heading": "Verknüpfung hinzufügen?",
+      "intro": "{{app}} möchte eine Verknüpfung auf Ihrem Desktop ablegen.",
+      "name": "Titel",
+      "opens": "Öffnet",
+      "exists": "Diese Verknüpfung liegt bereits auf Ihrem Desktop.",
+      "add": "Hinzufügen",
+      "cancel": "Abbrechen",
+      "close": "Schließen"
+    }
   },
   "settings": {
     "title": "Einstellungen",

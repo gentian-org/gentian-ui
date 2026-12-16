@@ -29,7 +29,17 @@
     "iconWrongType": "Upload a PNG, JPEG or WebP image.",
     "iconUploadFailed": "The image could not be saved. Please try again.",
     "iconPreview": "Selected icon preview",
-    "deleteConfirm": "Are you sure you want to delete this desktop shortcut?"
+    "deleteConfirm": "Are you sure you want to delete this desktop shortcut?",
+    "request": {
+      "heading": "Add a shortcut?",
+      "intro": "{{app}} asks to put a shortcut on your desktop.",
+      "name": "Title",
+      "opens": "Opens",
+      "exists": "This shortcut is on your desktop already.",
+      "add": "Add",
+      "cancel": "Cancel",
+      "close": "Close"
+    }
   },
   "settings": {
     "title": "Settings",

@@ -408,11 +408,11 @@ export type EffectiveAccessRow = {
 // which is a development tool with a write surface. Anything a person wants
 // to change is changed on the other screens.
 
-/** One holder of a role: a position of the tenant or a person. */
+/** One holder of a role: a position of the tenant, the members of one of its teams, or a person. */
 export type Holder = {
-  kind: "position" | "person" | (string & {});
+  kind: "position" | "team" | "person" | (string & {});
   /**
-   * The position's name; the person's account id, qualified by its realm
+   * The position's or the team's name; the person's account id, qualified by its realm
    * for a role the cluster gives by name.
    */
   name: string;
@@ -455,8 +455,10 @@ export type HeldRole = {
   /** user, admin, or the name of a role the app declares. */
   role: string;
   declared?: boolean;
-  /** The position it is held through; absent for a role given directly. */
+  /** The position it is held through; absent for a role given directly or held through a team. */
   position?: string;
+  /** The team it is held through, as one of its members. */
+  team?: string;
   /** True for a role the person holds as themselves, beside their positions. */
   direct?: boolean;
   /** The permissions the role carries on this kind of object. */
@@ -496,10 +498,14 @@ export type PositionHeld = {
   through?: string;
 };
 
+/** A team a person is in, leads, or both. */
+export type TeamHeld = { name: string; member?: boolean; lead?: boolean };
+
 export type PersonAccess = {
   tenant: string;
   subject: string;
   positions: PositionHeld[];
+  teams?: TeamHeld[];
   onTenant: ObjectAccess;
   apps: ObjectAccess[];
 };
@@ -584,8 +590,52 @@ export function removePosition(name: string, tenant?: string) {
   );
 }
 
-/** One thing a person was given: a position, or a role and the app it is held on. */
-export type Assignment = { position?: string; role?: string; app?: string };
+// Teams: people who work together, whatever position each holds. A team's
+// members hold the roles the tenant declares for it, in addition to what
+// their positions hold. What a team is, is declared at the director; who is
+// in it and who leads it is given at the registrar.
+
+/** One role a team's members hold on one app. Never admin. */
+export type TeamRole = { app: string; role: string };
+
+/** One of the tenant's teams, as it is declared. */
+export type TenantTeam = { name: string; title?: string; description?: string; roles?: TeamRole[] };
+
+export type TenantTeams = { tenant: string; teams: TenantTeam[] };
+
+export function fetchTeams(tenant?: string) {
+  return apiFetch<TenantTeams>(`/admin/teams${tenantQuery(tenant)}`);
+}
+
+export function setTeam(team: TenantTeam, tenant?: string) {
+  const { name, ...declaration } = team;
+  return apiFetch<{ status: string; commit?: string }>(
+    `/admin/teams/${encodeURIComponent(name)}${tenantQuery(tenant)}`,
+    { method: "PUT", body: JSON.stringify(declaration) },
+  );
+}
+
+export function removeTeam(name: string, tenant?: string) {
+  return apiFetch<{ status: string; commit?: string }>(
+    `/admin/teams/${encodeURIComponent(name)}${tenantQuery(tenant)}`,
+    { method: "DELETE" },
+  );
+}
+
+/** One person of a team; an account the realm no longer has comes with its id alone. */
+export type TeamPerson = { id: string; username?: string; name?: string };
+
+export type TeamPeople = { tenant: string; team: string; members: TeamPerson[]; leads: TeamPerson[] };
+
+export function fetchTeamMembers(team: string, tenant?: string) {
+  return apiFetch<TeamPeople>(`/admin/teams/${encodeURIComponent(team)}/members${tenantQuery(tenant)}`);
+}
+
+/**
+ * One thing a person was given: a position, a place in a team (with `lead`,
+ * leading it), or a role and the app it is held on.
+ */
+export type Assignment = { position?: string; team?: string; lead?: boolean; role?: string; app?: string };
 
 export type AssignmentResult = {
   person: string;
@@ -602,7 +652,7 @@ export function fetchAssignments(person: string, tenant?: string) {
   );
 }
 
-/** Give a person a position or a role (holds true), or take it back. */
+/** Give a person a position, a place in a team or a role (holds true), or take it back. */
 export function setAssignment(input: { person: string; assignment: Assignment; holds: boolean }, tenant?: string) {
   return apiFetch<AssignmentResult>(`/admin/people/${input.holds ? "give" : "take"}${tenantQuery(tenant)}`, {
     method: "POST",

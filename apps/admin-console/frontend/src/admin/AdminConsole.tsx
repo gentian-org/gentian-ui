@@ -15,6 +15,7 @@ import { UpdatesSection } from "@/admin/UpdatesSection";
 import { ReleaseSection } from "@/admin/ReleaseSection";
 import { ClusterSettingsSection } from "@/admin/ClusterSettingsSection";
 import { PositionsSection } from "@/admin/PositionsSection";
+import { TeamsSection } from "@/admin/TeamsSection";
 import { MembersSection } from "@/admin/MembersSection";
 import { ModelAccessSection } from "@/admin/ModelAccessSection";
 import { ModelsSection } from "@/admin/ModelsSection";
@@ -41,6 +42,7 @@ type AdminTab =
   | "tenants"
   | "members"
   | "positions"
+  | "teams"
   | "access"
   | "apps"
   | "resources"
@@ -54,7 +56,6 @@ type AdminTab =
   | "audit"
   | "settings"
   | "models"
-  | "modelAccess"
   | "platform"
   | "clusterRoles"
   | "customization"
@@ -121,6 +122,9 @@ const TABS: {
   // Beside the members: how the people who sign up themselves come in.
   { id: "signUp", labelKey: "tabSignUp", signUpOnly: true },
   { id: "positions", labelKey: "tabPositions" },
+  // People who work together, whatever position each holds: what a team's
+  // members hold in addition, who is in it and who leads it.
+  { id: "teams", labelKey: "tabTeams" },
   // Who may do what, and why: what a person, a position or an app holds, as the
   // rights store has it. Read-only, beside the two screens that change it.
   { id: "access", labelKey: "tabAccess" },
@@ -129,11 +133,14 @@ const TABS: {
   // asked of the platform, taking it away. Nothing is installed from here.
   { id: "apps", labelKey: "tabApps" },
   { id: "resources", labelKey: "tabResources" },
-  // Which models the tenant's apps may use beyond the cluster's own, and
-  // the tenant's budget there. Every administrator of the tenant sees it;
-  // what each may change is the director's answer, and the screen offers
-  // only that (ModelAccessSection).
-  { id: "modelAccess", labelKey: "tabModelAccess" },
+  // The models: what the gateway offers, which spends the cluster's GPUs or a
+  // provider's account for every tenant and is the cluster administrator's
+  // alone (ModelsSection), and below it which of them this tenant's apps may
+  // use and the tenant's budget there (ModelAccessSection). Every
+  // administrator of the tenant sees the tab with the access part; what each
+  // may change is the director's answer, which refuses anybody else whatever
+  // this strip shows.
+  { id: "models", labelKey: "tabModels" },
   { id: "export", labelKey: "tabExport" },
   { id: "security", labelKey: "tabSecurity" },
   { id: "integrations", labelKey: "tabIntegrations" },
@@ -149,11 +156,6 @@ const TABS: {
   { id: "notifications", labelKey: "tabNotifications" },
   { id: "audit", labelKey: "tabAudit" },
   { id: "settings", labelKey: "tabClusterSettings", platformOnly: true },
-  // The models the gateway offers. They spend the cluster's GPUs or a
-  // provider's account for every tenant, so they are the cluster
-  // administrator's, beside the cluster's other settings; the director
-  // refuses anybody else whatever this strip shows.
-  { id: "models", labelKey: "tabModels", platformOnly: true },
   { id: "platform", labelKey: "tabPlatform", platformOnly: true },
   // Who holds a cluster role by name: the tenants' administrators the
   // cluster's administrator picks, declared on the Cluster claim. Read-only
@@ -318,6 +320,8 @@ export function AdminConsole({ embedded = false }: AdminConsoleProps) {
             <SignUpSection tenant={tenant} />
           ) : current === "positions" ? (
             <PositionsSection />
+          ) : current === "teams" ? (
+            <TeamsSection />
           ) : current === "access" ? (
             <AccessSection />
           ) : current === "apps" ? (
@@ -333,9 +337,10 @@ export function AdminConsole({ embedded = false }: AdminConsoleProps) {
           ) : current === "settings" ? (
             <ClusterSettingsSection />
           ) : current === "models" ? (
-            <ModelsSection />
-          ) : current === "modelAccess" ? (
-            <ModelAccessSection tenant={tenant} isClusterAdmin={isPlatformAdmin} />
+            <>
+              {isPlatformAdmin && <ModelsSection />}
+              <ModelAccessSection tenant={tenant} isClusterAdmin={isPlatformAdmin} />
+            </>
           ) : current === "platform" ? (
             <PlatformSecuritySection />
           ) : current === "clusterRoles" ? (

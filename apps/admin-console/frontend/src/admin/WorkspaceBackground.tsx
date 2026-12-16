@@ -89,7 +89,7 @@ export function WorkspaceBackground({ tenant }: { tenant: string }) {
   if (status === 503) return null;
 
   return (
-    <fieldset className="admin-console__fieldset">
+    <fieldset className="admin-console__fieldset admin-console__fieldset--narrow">
       <legend>{t("workspaceBackground.title")}</legend>
       <p className="admin-console__hint">{t("workspaceBackground.lead")}</p>
       {imageQuery.isLoading ? (

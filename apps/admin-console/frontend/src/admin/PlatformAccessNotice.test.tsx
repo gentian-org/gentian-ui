@@ -32,7 +32,8 @@ describe("PlatformAccessNotice", () => {
     expect(html).toContain("alice@example.com turned this on when creating the workspace");
     expect(html).toContain("You can turn it off at any time.");
     expect(html).toContain("Open Security");
-    expect(html).toContain("Dismiss");
+    expect(html).toContain('aria-label="Dismiss"');
+    expect(html).toContain("admin-console__notice--warning");
   });
 
   it("names a workspace administrator who turned it on themselves", () => {

@@ -43,7 +43,7 @@ function scopeOf(role: ClusterRole, entry: RoleCandidates) {
 
 /**
  * Who holds a cluster role by name: an account of a tenant's realm, declared
- * on the Cluster claim with a reason and an expiry, which break-glass requires. The holder signs
+ * on the Cluster claim with an optional reason and expiry, both of which break-glass requires. The holder signs
  * in to their own tenant and works in its admin console. The director answers
  * the list (can_audit) and commits a change (can_configure); the picker is the
  * registrar's list: the platform tenant's people, and every other tenant's
@@ -128,6 +128,9 @@ export function RoleHoldersSection({ canEdit }: { canEdit: boolean }) {
   );
   const picked = candidates.find((c) => c.key === choice);
   const until = untilOf(role);
+  // Only break-glass needs a reason: it is given for an incident, and the
+  // reason records which. Every other role may carry one or not.
+  const reasonRequired = role === "breakGlass";
   const unreadable = tenants.filter((entry) => entry.unavailable).map((entry) => entry.tenant);
   const grants = grantsQuery.data?.privileges ?? [];
 
@@ -146,7 +149,7 @@ export function RoleHoldersSection({ canEdit }: { canEdit: boolean }) {
       {ROLES.map((r) => {
         const ofRole = holders.filter((h) => h.role === r);
         return (
-          <div key={r}>
+          <div key={r} className="admin-console__subsection">
             <h3 className="admin-console__subsection-title">{t(`clusterRoles.role_${r}`, { defaultValue: r })}</h3>
             {ofRole.length === 0 ? (
               <p className="admin-console__empty">
@@ -215,46 +218,48 @@ export function RoleHoldersSection({ canEdit }: { canEdit: boolean }) {
         );
       })}
 
-      <h3 className="admin-console__subsection-title">{t("clusterRoles.grantedTitle")}</h3>
-      {grantsQuery.isLoading ? (
-        <p className="admin-console__loading">{t("clusterRoles.grantedLoading")}</p>
-      ) : grantsQuery.isError ? (
-        <p className="admin-console__empty">{t("clusterRoles.grantedUnavailable")}</p>
-      ) : grants.length === 0 ? (
-        <p className="admin-console__empty">{t("clusterRoles.grantedNone")}</p>
-      ) : (
-        <div className="admin-console__table-wrap">
-          <table className="admin-console__table">
-            <thead>
-              <tr>
-                <th>{t("clusterRoles.tenant")}</th>
-                <th>{t("clusterRoles.app")}</th>
-                <th>{t("clusterRoles.exception")}</th>
-                <th>{t("clusterRoles.reason")}</th>
-                <th>{t("clusterRoles.approvedBy")}</th>
-                <th>{t("clusterRoles.approvedAt")}</th>
-                <th>{t("clusterRoles.expires")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {grants.map((g) => (
-                <tr key={`${g.tenant}/${g.install}/${g.privilege}`}>
-                  <td className="admin-console__mono">{g.tenant}</td>
-                  <td className="admin-console__mono">{g.install}</td>
-                  <td className="admin-console__mono">{g.privilege}</td>
-                  <td>{g.reason}</td>
-                  <td className="admin-console__mono">{g.approver}</td>
-                  <td>{g.approvedAt ? formatDateTime(g.approvedAt) : "—"}</td>
-                  <td>{g.expiresAt ? formatDateTime(g.expiresAt) : "—"}</td>
+      <div className="admin-console__subsection">
+        <h3 className="admin-console__subsection-title">{t("clusterRoles.grantedTitle")}</h3>
+        {grantsQuery.isLoading ? (
+          <p className="admin-console__loading">{t("clusterRoles.grantedLoading")}</p>
+        ) : grantsQuery.isError ? (
+          <p className="admin-console__empty">{t("clusterRoles.grantedUnavailable")}</p>
+        ) : grants.length === 0 ? (
+          <p className="admin-console__empty">{t("clusterRoles.grantedNone")}</p>
+        ) : (
+          <div className="admin-console__table-wrap">
+            <table className="admin-console__table">
+              <thead>
+                <tr>
+                  <th>{t("clusterRoles.tenant")}</th>
+                  <th>{t("clusterRoles.app")}</th>
+                  <th>{t("clusterRoles.exception")}</th>
+                  <th>{t("clusterRoles.reason")}</th>
+                  <th>{t("clusterRoles.approvedBy")}</th>
+                  <th>{t("clusterRoles.approvedAt")}</th>
+                  <th>{t("clusterRoles.expires")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {grants.map((g) => (
+                  <tr key={`${g.tenant}/${g.install}/${g.privilege}`}>
+                    <td className="admin-console__mono">{g.tenant}</td>
+                    <td className="admin-console__mono">{g.install}</td>
+                    <td className="admin-console__mono">{g.privilege}</td>
+                    <td>{g.reason}</td>
+                    <td className="admin-console__mono">{g.approver}</td>
+                    <td>{g.approvedAt ? formatDateTime(g.approvedAt) : "—"}</td>
+                    <td>{g.expiresAt ? formatDateTime(g.expiresAt) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {canEdit ? (
-        <>
+        <div className="admin-console__subsection">
           <h3 className="admin-console__subsection-title">{t("clusterRoles.add")}</h3>
           {candidatesQuery.isLoading ? (
             <p className="admin-console__loading">{t("clusterRoles.loadingCandidates")}</p>
@@ -265,14 +270,14 @@ export function RoleHoldersSection({ canEdit }: { canEdit: boolean }) {
               className="admin-console__form"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!picked || !reason.trim() || (until.required && !expires)) return;
+                if (!picked || (reasonRequired && !reason.trim()) || (until.required && !expires)) return;
                 addMutation.mutate({
                   role,
                   tenant: picked.tenant,
                   subject: picked.admin.id,
                   username: picked.admin.username,
                   email: picked.admin.email ?? "",
-                  reason: reason.trim(),
+                  ...(reason.trim() ? { reason: reason.trim() } : {}),
                   ...(expires ? { expiresAt: new Date(expires).toISOString() } : {}),
                 });
               }}
@@ -328,12 +333,14 @@ export function RoleHoldersSection({ canEdit }: { canEdit: boolean }) {
                 </p>
               ) : null}
               <div className="admin-console__field">
-                <label htmlFor="role-holder-reason">{t("clusterRoles.reason")}</label>
+                <label htmlFor="role-holder-reason">
+                  {t(reasonRequired ? "clusterRoles.reason" : "clusterRoles.reasonOptional")}
+                </label>
                 <textarea
                   id="role-holder-reason"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  required
+                  required={reasonRequired}
                   maxLength={1000}
                   rows={2}
                 />
@@ -361,14 +368,14 @@ export function RoleHoldersSection({ canEdit }: { canEdit: boolean }) {
                 <button
                   type="submit"
                   className="admin-console__btn admin-console__btn--primary"
-                  disabled={!picked || !reason.trim() || (until.required && !expires) || addMutation.isPending}
+                  disabled={!picked || (reasonRequired && !reason.trim()) || (until.required && !expires) || addMutation.isPending}
                 >
                   {t("clusterRoles.addButton")}
                 </button>
               </div>
             </form>
           )}
-        </>
+        </div>
       ) : null}
     </section>
   );

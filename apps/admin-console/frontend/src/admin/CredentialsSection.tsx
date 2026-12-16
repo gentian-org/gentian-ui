@@ -494,7 +494,7 @@ function RepositoriesPanel({
           }}
         >
           <label className="admin-console__field">
-            {t("credentials.name")}<input
+            <span className="admin-console__label-text">{t("credentials.name")}</span><input
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               placeholder={t("credentials.myCatalogue")}
@@ -502,7 +502,7 @@ function RepositoriesPanel({
             />
           </label>
           <label className="admin-console__field">
-            {t("credentials.repositoryUrl")}<input
+            <span className="admin-console__label-text">{t("credentials.repositoryUrl")}</span><input
               value={draft.url}
               onChange={(e) => setDraft({ ...draft, url: e.target.value })}
               placeholder={t("credentials.httpsGithubComAcmeGentian")}
@@ -510,7 +510,7 @@ function RepositoriesPanel({
             />
           </label>
           <label className="admin-console__field">
-            {t("credentials.kind")}<select
+            <span className="admin-console__label-text">{t("credentials.kind")}</span><select
               value={draft.type}
               onChange={(e) => setDraft({ ...draft, type: e.target.value as "git" | "oci" })}
             >
@@ -520,7 +520,7 @@ function RepositoriesPanel({
           </label>
           {draft.type === "git" ? (
             <label className="admin-console__field">
-              {t("credentials.branch")}<input
+              <span className="admin-console__label-text">{t("credentials.branch")}</span><input
                 value={draft.branch ?? ""}
                 onChange={(e) => setDraft({ ...draft, branch: e.target.value })}
                 placeholder={t("credentials.main")}
@@ -529,7 +529,7 @@ function RepositoriesPanel({
           ) : null}
           <p className="admin-console__hint">
             {t("credentials.anAdditiveAppCatalogueFor")}</p>
-          <div className="admin-console__form-actions">
+          <div className="admin-console__edit-actions">
             <button type="submit" className="admin-console__btn admin-console__btn--primary">
               {t("credentials.addRepository")}</button>
             <button

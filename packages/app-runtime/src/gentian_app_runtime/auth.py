@@ -49,12 +49,25 @@ _jwks_cache: dict[str, tuple[float, dict[str, Any]]] = {}
 _log = logging.getLogger("gentian.auth")
 
 
-def _jwks(issuer: str, *, refresh: bool = False) -> dict[str, Any]:
+def _keys_url(issuer: str, keys_base: str | None) -> str:
+    """Where the issuer's signing keys are fetched.
+
+    At the issuer, unless this component was told the identity provider's
+    address inside the cluster: then at that address, under the issuer's own
+    realm path. The issuer a token must carry is the same either way.
+    """
+    realm_base = issuer.rstrip("/")
+    if keys_base and "/realms/" in realm_base:
+        realm_base = keys_base.rstrip("/") + realm_base[realm_base.index("/realms/") :]
+    return realm_base + "/protocol/openid-connect/certs"
+
+
+def _jwks(issuer: str, *, refresh: bool = False, keys_base: str | None = None) -> dict[str, Any]:
     now = time.monotonic()
     cached = _jwks_cache.get(issuer)
     if cached and not refresh and now - cached[0] < _JWKS_TTL_SECONDS:
         return cached[1]
-    url = issuer.rstrip("/") + "/protocol/openid-connect/certs"
+    url = _keys_url(issuer, keys_base)
     started = time.monotonic()
     try:
         resp = httpx.get(url, timeout=httpx.Timeout(5.0, connect=3.0))
@@ -75,9 +88,9 @@ def _jwks(issuer: str, *, refresh: bool = False) -> dict[str, Any]:
     return keys
 
 
-def _signing_key(issuer: str, kid: str | None):
+def _signing_key(issuer: str, kid: str | None, keys_base: str | None = None):
     for attempt in (False, True):
-        keys = _jwks(issuer, refresh=attempt)
+        keys = _jwks(issuer, refresh=attempt, keys_base=keys_base)
         key = next((k for k in keys.get("keys", []) if k.get("kid") == kid), None)
         if key is not None:
             return jwt.algorithms.RSAAlgorithm.from_jwk(key)
@@ -88,7 +101,10 @@ def decode_token(token: str, settings: AuthSettings) -> dict[str, Any]:
     """Verify a bearer against this component's issuer and audience."""
     issuer = (settings.oidc_issuer or "").rstrip("/")
     header = jwt.get_unverified_header(token)
-    public_key = _signing_key(issuer, header.get("kid"))
+    # An app's Settings may say where the keys are inside the cluster
+    # (OIDC_JWKS_BASE_URL); one that does not fetches them at the issuer.
+    keys_base = getattr(settings, "oidc_jwks_base_url", None)
+    public_key = _signing_key(issuer, header.get("kid"), keys_base)
     audience = settings.expected_audience
     if audience is None and settings.is_edge:
         # Under edge every token of the zone's realm reaches somebody. With

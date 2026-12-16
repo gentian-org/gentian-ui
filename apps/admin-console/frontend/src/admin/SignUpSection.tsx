@@ -174,7 +174,7 @@ export function SignUpSection({ tenant }: { tenant: string }) {
   );
 
   const admissionChoice = (value: SignUpAdmission, label: string, hint: string) => (
-    <label className="admin-console__checkbox">
+    <label className={`admin-console__choice${form.admission === value ? " admin-console__choice--selected" : ""}`}>
       <input
         type="radio"
         name="su-admission"
@@ -182,9 +182,8 @@ export function SignUpSection({ tenant }: { tenant: string }) {
         onChange={() => set({ admission: value })}
       />
       <span>
-        <strong>{label}</strong>
-        <br />
-        <span className="admin-console__hint">{hint}</span>
+        <span className="admin-console__choice-title">{label}</span>
+        <span className="admin-console__choice-desc">{hint}</span>
       </span>
     </label>
   );
@@ -209,9 +208,11 @@ export function SignUpSection({ tenant }: { tenant: string }) {
       >
         <fieldset className="admin-console__fieldset">
           <legend>{t("signUp.admission")}</legend>
-          {admissionChoice("open", t("signUp.admissionOpen"), t("signUp.admissionOpenHint"))}
-          {admissionChoice("capped", t("signUp.admissionCapped"), t("signUp.admissionCappedHint"))}
-          {admissionChoice("approval", t("signUp.admissionApproval"), t("signUp.admissionApprovalHint"))}
+          <div className="admin-console__choices">
+            {admissionChoice("open", t("signUp.admissionOpen"), t("signUp.admissionOpenHint"))}
+            {admissionChoice("capped", t("signUp.admissionCapped"), t("signUp.admissionCappedHint"))}
+            {admissionChoice("approval", t("signUp.admissionApproval"), t("signUp.admissionApprovalHint"))}
+          </div>
           {form.admission === "capped" && (
             <div className="admin-console__field">
               <label className="admin-console__label" htmlFor="su-seats">
@@ -279,7 +280,7 @@ export function SignUpSection({ tenant }: { tenant: string }) {
         <fieldset className="admin-console__fieldset">
           <legend>{t("signUp.texts")}</legend>
           <p className="admin-console__hint">{t("signUp.textsHint")}</p>
-          <div className="admin-console__field" role="group" aria-label={t("signUp.language")}>
+          <div className="admin-console__toggle-group" role="group" aria-label={t("signUp.language")}>
             {SIGN_UP_LANGUAGES.map((code) => (
               <button
                 key={code}

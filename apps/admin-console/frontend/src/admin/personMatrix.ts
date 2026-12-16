@@ -1,6 +1,9 @@
 import type { ObjectAccess, PersonAccess, PositionAccess } from "@/api/admin";
 import type { CellKind } from "./RoleMatrix";
 
+/** How one cell is, with the positions and the teams it comes through. */
+export type PersonCell = { kind: CellKind; positions: string[]; teams: string[] };
+
 /** What a person holds on one thing: the tenant (app ""), or one app. */
 export function accessOn(access: PersonAccess | undefined, app: string): ObjectAccess | undefined {
   if (!access) return undefined;
@@ -9,23 +12,20 @@ export function accessOn(access: PersonAccess | undefined, app: string): ObjectA
 
 /**
  * How a person holds one role on one thing. `own` when it was given to them
- * themselves; `inherited` when it comes through a position, naming the
- * positions; `implied` when it is in effect without being given here (Admin
+ * themselves; `inherited` when it comes through a position or a team, naming
+ * them; `implied` when it is in effect without being given here (Admin
  * includes it, or a role on the base or an add-on brings it); `free` when not.
  */
-export function personCell(
-  access: PersonAccess | undefined,
-  app: string,
-  role: string,
-): { kind: CellKind; positions: string[] } {
+export function personCell(access: PersonAccess | undefined, app: string, role: string): PersonCell {
   const on = accessOn(access, app);
-  if (!on) return { kind: "free", positions: [] };
+  if (!on) return { kind: "free", positions: [], teams: [] };
   const held = on.held.filter((h) => h.role === role);
-  if (held.some((h) => !h.position)) return { kind: "own", positions: [] };
+  if (held.some((h) => !h.position && !h.team)) return { kind: "own", positions: [], teams: [] };
   const positions = held.flatMap((h) => (h.position ? [h.position] : []));
-  if (positions.length > 0) return { kind: "inherited", positions };
-  if (on.roles.includes(role)) return { kind: "implied", positions: [] };
-  return { kind: "free", positions: [] };
+  const teams = held.flatMap((h) => (h.team ? [h.team] : []));
+  if (positions.length > 0 || teams.length > 0) return { kind: "inherited", positions, teams };
+  if (on.roles.includes(role)) return { kind: "implied", positions: [], teams: [] };
+  return { kind: "free", positions: [], teams: [] };
 }
 
 function key(app: string, role: string) {
@@ -75,7 +75,8 @@ export function draftLosses(access: PersonAccess | undefined, unticked: string[]
  * in effect now that a ticked position would bring (Admin on a thing brings
  * every other role on it too); `pendingLoss` for a role that comes only
  * through positions that would be lost, or that follows only from an Admin
- * that would be. Anything else stays as it is saved.
+ * that would be. A role a team brings too stays: teams are not part of the
+ * draft. Anything else stays as it is saved.
  */
 export function pendingCell(
   access: PersonAccess | undefined,
@@ -83,22 +84,24 @@ export function pendingCell(
   lost: Set<string>,
   app: string,
   role: string,
-): { kind: CellKind; positions: string[] } {
+): PersonCell {
   const saved = personCell(access, app, role);
   // Admin on a thing brings every other role on it.
   const throughAdmin = role !== "admin" ? (gains.get(key(app, "admin")) ?? []) : [];
   const gainedBy = [...new Set([...(gains.get(key(app, role)) ?? []), ...throughAdmin])];
-  if (saved.kind === "free") return gainedBy.length > 0 ? { kind: "pendingGain", positions: gainedBy } : saved;
+  if (saved.kind === "free") {
+    return gainedBy.length > 0 ? { kind: "pendingGain", positions: gainedBy, teams: [] } : saved;
+  }
   // A ticked position brings it too: it stays, however it is held now.
   if (gainedBy.length > 0) return saved;
   const onlyThroughLost = (positions: string[]) => positions.length > 0 && positions.every((p) => lost.has(p));
-  if (saved.kind === "inherited" && onlyThroughLost(saved.positions)) {
-    return { kind: "pendingLoss", positions: saved.positions };
+  if (saved.kind === "inherited" && saved.teams.length === 0 && onlyThroughLost(saved.positions)) {
+    return { kind: "pendingLoss", positions: saved.positions, teams: [] };
   }
   if (saved.kind === "implied" && role !== "admin") {
     const admin = personCell(access, app, "admin");
     if (admin.kind === "inherited" && onlyThroughLost(admin.positions)) {
-      return { kind: "pendingLoss", positions: admin.positions };
+      return { kind: "pendingLoss", positions: admin.positions, teams: [] };
     }
   }
   return saved;
