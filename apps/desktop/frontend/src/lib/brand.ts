@@ -9,21 +9,36 @@ import { getKernelDomain } from "@/auth/oidc";
  * serves it on the cluster's bare domain, at https://<kernel>/branding/, for
  * every page on the cluster: brand.css holds the design tokens as --brand-* custom
  * properties, which the design system reads with its own values as fallback,
- * and brand.json the name, the icons and whether to show the platform
- * vendor's offers. Without either the page is the platform's own.
+ * and brand.json the name, the icons, whether to show the platform vendor's
+ * offers, and the cluster's default background. Without either the page is
+ * the platform's own.
  */
 export type BrandIcon = { src: string; sizes?: string; type?: string; purpose?: string };
+
+/** The cluster's default background, by the SHA-256 of its bytes. The image
+ * is served by this desktop's API (GET /api/v1/cluster-background). */
+export type BrandBackground = { sha256: string; type: string };
 
 export type Brand = {
   name: string;
   shortName: string;
   icons?: BrandIcon[];
+  background?: BrandBackground;
 };
 
 const DEFAULT_BRAND: Brand = { name: "Gentian", shortName: "Gentian" };
 
 let current: Brand = DEFAULT_BRAND;
+// Undefined until brand.json has answered (or failed to), then the cluster's
+// background or null: the desktop waits for it before painting its default.
+let background: BrandBackground | null | undefined = undefined;
 const listeners = new Set<() => void>();
+
+function settleBackground(value: BrandBackground | null) {
+  if (background !== undefined) return;
+  background = value;
+  listeners.forEach((l) => l());
+}
 
 function brandBase(): string | null {
   const kernel = getKernelDomain();
@@ -63,7 +78,10 @@ function setIcon(href: string) {
  */
 export function loadBrand(): void {
   const base = brandBase();
-  if (!base) return;
+  if (!base) {
+    settleBackground(null);
+    return;
+  }
   const sheet = document.createElement("link");
   sheet.rel = "stylesheet";
   sheet.href = base + "brand.css";
@@ -86,6 +104,7 @@ export function loadBrand(): void {
   fetch(base + "brand.json", { cache: "no-cache", credentials: "omit" })
     .then((res) => (res.ok ? (res.json() as Promise<Brand>) : null))
     .then((brand) => {
+      settleBackground(brand?.background ?? null);
       if (!brand || typeof brand.name !== "string" || !brand.name) return;
       current = { ...DEFAULT_BRAND, ...brand };
       document.title = document.title.replace(DEFAULT_BRAND.name, current.name);
@@ -95,6 +114,7 @@ export function loadBrand(): void {
     })
     .catch(() => {
       // No brand published is a brand: the platform's own.
+      settleBackground(null);
     });
 }
 
@@ -106,5 +126,19 @@ export function useBrand(): Brand {
       return () => listeners.delete(listener);
     },
     () => current,
+  );
+}
+
+/**
+ * The cluster's default background as brand.json names it: undefined until
+ * brand.json has answered, null when it names none.
+ */
+export function useBrandBackground(): BrandBackground | null | undefined {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => background,
   );
 }

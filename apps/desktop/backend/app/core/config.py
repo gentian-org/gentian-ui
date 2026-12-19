@@ -91,6 +91,17 @@ class Settings(BaseSettings):
     departures_key_file: str | None = Field(default=None, alias="DEPARTURES_KEY_FILE")
     departures_key: SecretStr | None = Field(default=None, alias="DEPARTURES_KEY")
 
+    # The cluster's branding storage, where the cluster's default background
+    # lives (GET /cluster-background). The platform hands them over in a
+    # Secret the chart reads when brandingStorage.available; the key may read
+    # background/* in that bucket and nothing else. With any of endpoint,
+    # bucket or key unset the route answers 404. The key is never logged.
+    branding_s3_endpoint: str | None = Field(default=None, alias="BRANDING_S3_ENDPOINT")
+    branding_s3_bucket: str | None = Field(default=None, alias="BRANDING_S3_BUCKET")
+    branding_s3_region: str | None = Field(default=None, alias="BRANDING_S3_REGION")
+    branding_s3_access_key: SecretStr | None = Field(default=None, alias="BRANDING_S3_ACCESS_KEY")
+    branding_s3_secret_key: SecretStr | None = Field(default=None, alias="BRANDING_S3_SECRET_KEY")
+
     database_url: str | None = Field(default=None, alias="DATABASE_URL")
     portal_shell_secrets_namespace: str = Field(
         default="platform-kernel",

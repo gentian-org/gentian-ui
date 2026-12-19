@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import (
     account,
     cluster,
+    cluster_background,
     connections,
     departures,
     devices,
@@ -96,6 +97,7 @@ app.include_router(notifications.router, prefix=settings.api_v1_str)
 app.include_router(llm.router, prefix=settings.api_v1_str)
 app.include_router(tiles.router, prefix=settings.api_v1_str)
 app.include_router(tenant_background.router, prefix=settings.api_v1_str)
+app.include_router(cluster_background.router, prefix=settings.api_v1_str)
 # Not under the API's prefix, which the edge routes: a contract is called by
 # a component inside the cluster and is nothing a browser reaches.
 app.include_router(notices.router, prefix="/contracts/v1")

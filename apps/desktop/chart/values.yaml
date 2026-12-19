@@ -187,6 +187,21 @@ notices:
 departures:
   secretName: departures-desktop
 
+# The cluster's branding storage, where the cluster's default background
+# lives (the image brand.json names). Set by the platform, never by hand:
+#
+#   available    true once the cluster has the storage and a read-only key
+#                for this desktop
+#   secretName   the Secret in this namespace with BRANDING_S3_ENDPOINT,
+#                BRANDING_S3_BUCKET, BRANDING_S3_REGION, BRANDING_S3_ACCESS_KEY
+#                and BRANDING_S3_SECRET_KEY. The key reads background/* only.
+#
+# Unset, the API is told nothing and the desktop falls back to its built-in
+# background where neither the person nor the workspace chose one.
+brandingStorage:
+  available: false
+  secretName: ""
+
 # The usher: what the desktop asks which tiles a person may open and what
 # they hold on this desktop's tenant. Read-only, on the cluster network,
 # answered with the caller's own token. Set by the operator; with none the

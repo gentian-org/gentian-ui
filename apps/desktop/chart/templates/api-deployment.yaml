@@ -162,6 +162,13 @@ spec:
           envFrom:
             - secretRef:
                 name: {{ .Values.existingSecret.name }}
+            {{- if and .Values.brandingStorage.available .Values.brandingStorage.secretName }}
+            # Optional: a cluster that has not made the Secret yet still starts,
+            # and the cluster background answers 404 until it has.
+            - secretRef:
+                name: {{ .Values.brandingStorage.secretName | quote }}
+                optional: true
+            {{- end }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp

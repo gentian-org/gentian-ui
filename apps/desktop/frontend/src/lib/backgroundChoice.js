@@ -18,8 +18,13 @@ const KEY = "gentian.desktop.background";
 
 // The only addresses painted from memory: what is kept goes into a
 // stylesheet value, so it is taken back only in the form this API names it,
-// for the person's own background or for the tenant's.
-const ADDRESS = /^\/api\/v1\/(prefs\/background|tenant-background)\?v=[0-9a-f]{16}$/;
+// for the person's own background, the tenant's, or the cluster's.
+const ADDRESS =
+  /^\/api\/v1\/(?:(?:prefs\/background|tenant-background)\?v=[0-9a-f]{16}|cluster-background\?v=[0-9a-f]{64})$/;
+
+// The types a cluster's background is served as; brand.json naming another
+// names none the desktop paints.
+const CLUSTER_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 function admitted(value) {
   return value === DEFAULT_BACKGROUND || (typeof value === "string" && ADDRESS.test(value));
@@ -54,13 +59,35 @@ export function forgetBackground(storage) {
 }
 
 /**
- * What to paint: the address the preferences name (the person's own background,
- * else the tenant's), DEFAULT_BACKGROUND, or null for nothing yet. The preferences decide once they have answered;
- * until then the remembered choice stands, and when they cannot be had and
- * nothing is remembered, the default.
+ * The address of the cluster's default background, as brand.json names it
+ * ({sha256, type}), or null when it names none the desktop paints.
  */
-export function chosenBackground(prefs, remembered, failed) {
-  if (prefs) return prefs.backgroundUrl || DEFAULT_BACKGROUND;
+export function clusterBackgroundAddress(background) {
+  if (!background || typeof background !== "object") return null;
+  const { sha256, type } = background;
+  if (typeof sha256 !== "string" || !/^[0-9a-f]{64}$/.test(sha256)) return null;
+  if (!CLUSTER_TYPES.has(type)) return null;
+  return `/api/v1/cluster-background?v=${sha256}`;
+}
+
+/**
+ * What to paint: the person's own background, else the workspace's (both as
+ * the preferences name them), else the cluster's, else DEFAULT_BACKGROUND; or
+ * null for nothing yet.
+ *
+ * `cluster` is the cluster's address, null when the cluster has none, and
+ * undefined while brand.json has not answered. The preferences and the brand
+ * decide once both have answered; until then the remembered choice stands,
+ * so that a load does not paint the default and then the cluster's. When the
+ * preferences cannot be had and nothing is remembered, the cluster's or the
+ * default.
+ */
+export function chosenBackground(prefs, remembered, failed, cluster) {
+  if (prefs) {
+    if (prefs.backgroundUrl) return prefs.backgroundUrl;
+    if (cluster === undefined) return remembered;
+    return cluster || DEFAULT_BACKGROUND;
+  }
   if (remembered) return remembered;
-  return failed ? DEFAULT_BACKGROUND : null;
+  return failed ? cluster || DEFAULT_BACKGROUND : null;
 }

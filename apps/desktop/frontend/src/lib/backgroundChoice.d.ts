@@ -10,4 +10,8 @@ export function chosenBackground(
   prefs: { backgroundUrl: string | null } | undefined,
   remembered: string | null,
   failed: boolean,
+  cluster: string | null | undefined,
+): string | null;
+export function clusterBackgroundAddress(
+  background: { sha256?: unknown; type?: unknown } | null | undefined,
 ): string | null;
