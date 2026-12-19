@@ -179,6 +179,7 @@ class ExposureApproval(BaseModel):
             "public",
             "publicAppCredential",
             "publicAppSignIn",
+            "publicAppSession",
             "signInAppAuthorization",
             "tokenEntry",
         ]
