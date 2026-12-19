@@ -7,6 +7,7 @@ import {
   fetchCatalogueEntryAsks,
   fetchCatalogueSources,
   installCatalogueEntry,
+  listedSources,
   type AskedEgress,
   type AskedIntegration,
   type CatalogueEntry,
@@ -51,6 +52,10 @@ const messageOf = (err: unknown) => (err instanceof Error ? err.message : String
  * whether this person may. An install is a commit, so the row does not change
  * at once — "installed" is read from the cluster, which has the app only after
  * the next sync.
+ *
+ * On a cluster that belongs to an App Store, only the workspace's own
+ * catalogs are listed (listedSources): the cluster's defaults are the
+ * store's, and their apps are installed there.
  *
  * Only ce (community) and pe (private) entries appear, because they are the
  * ones whose value does not depend on a supplier. me (maintained) and ee
@@ -121,7 +126,7 @@ export function CatalogueSection({ tenant }: { tenant: string }) {
   });
   const [selected, setSelected] = useState<string | null>(null);
 
-  const sources = sourcesQuery.data?.catalogues ?? [];
+  const sources = listedSources(sourcesQuery.data);
   const storeUrl = sourcesQuery.data?.storeUrl ?? "";
 
   // The tenant's own catalog first, else the first of the cluster's, until
@@ -154,11 +159,11 @@ export function CatalogueSection({ tenant }: { tenant: string }) {
           <p className="admin-console__lead">
             {storeUrl ? (
               <>
-                Apps come from the{" "}
+                Apps the{" "}
                 <a href={storeUrl} target="_blank" rel="noreferrer">
-                  {t("catalogue.appStore")}</a>
-                . This page is the plain fallback: what is in this cluster&rsquo;s own
-                catalog sources, for when the store is not the answer.
+                  {t("catalogue.appStore")}</a>{" "}
+                offers are installed there. This page lists this workspace&rsquo;s own
+                catalogs: apps the store does not list.
               </>
             ) : (
               <>
