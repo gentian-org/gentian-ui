@@ -1210,7 +1210,19 @@
     "updateAsked": "Das Update wurde angefordert. Es beginnt in wenigen Minuten.",
     "updateModeLatest": "Die Plattform aktualisiert diese App selbst.",
     "updateModeManual": "Die Administration des Clusters aktualisiert diese App.",
-    "updateModeTenant": "Die Administration dieses Workspace aktualisiert diese App."
+    "updateModeTenant": "Die Administration dieses Workspace aktualisiert diese App.",
+    "usedBy": "Genutzt von: {{apps}}",
+    "uninstallUsedBy": "{{app}} wird von {{apps}} genutzt. Ohne sie funktionieren diese nicht mehr.",
+    "kindApp": "Apps",
+    "kindService": "Dienste",
+    "kindBridge": "Brücken",
+    "kindAction": "Aktionen",
+    "kindLeadApp": "Was Menschen öffnen. Seine Brücken und Add-ons stehen darunter.",
+    "kindLeadService": "Diese öffnet niemand: andere Apps rufen sie auf. Prüfen Sie vor dem Deinstallieren, wer einen Dienst nutzt.",
+    "kindLeadBridge": "Brücken, deren App in diesem Workspace nicht installiert ist.",
+    "kindLeadAction": "Programme, die laufen, wenn sie gestartet werden, keine dauernd laufenden Apps.",
+    "childBridge": "Brücke",
+    "childAddon": "Add-on"
   },
   "perimeter": {
     "outboundGrantedHosts": "Öffnet:",

@@ -2146,3 +2146,21 @@ fieldset.admin-console__choices > legend {
   border-radius: var(--gtn-r2);
   margin: 0.5rem 0;
 }
+
+/* Apps list: one table per kind, with the same columns, so they line up;
+   a bridge or add-on sits under its app, indented. */
+.admin-console__table--apps {
+  table-layout: fixed;
+}
+.admin-console__table--apps th:nth-child(1) {
+  width: 55%;
+}
+.admin-console__table--apps th:nth-child(3) {
+  width: 8rem;
+}
+.admin-console__row--child > td:first-child {
+  padding-left: 2rem;
+}
+.admin-console__row--child > td:first-child .admin-console__badge {
+  margin-left: 0.5rem;
+}

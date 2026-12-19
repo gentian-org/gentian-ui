@@ -1210,7 +1210,19 @@
     "updateAsked": "The update was asked for. It starts within a few minutes.",
     "updateModeLatest": "The platform updates this app by itself.",
     "updateModeManual": "The cluster's administrator updates this app.",
-    "updateModeTenant": "This workspace's administrators update this app."
+    "updateModeTenant": "This workspace's administrators update this app.",
+    "usedBy": "Used by: {{apps}}",
+    "uninstallUsedBy": "{{app}} is used by {{apps}}. They stop working without it.",
+    "kindApp": "Apps",
+    "kindService": "Services",
+    "kindBridge": "Bridges",
+    "kindAction": "Actions",
+    "kindLeadApp": "What people open. Its bridges and add-ons are listed under it.",
+    "kindLeadService": "Nobody opens these: other apps call them. Check who uses one before you uninstall it.",
+    "kindLeadBridge": "Bridges whose app is not installed in this workspace.",
+    "kindLeadAction": "Programs that run when started, not apps that stay running.",
+    "childBridge": "bridge",
+    "childAddon": "add-on"
   },
   "perimeter": {
     "outboundGrantedHosts": "Opens:",
