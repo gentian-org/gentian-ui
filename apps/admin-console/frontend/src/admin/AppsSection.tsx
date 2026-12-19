@@ -32,6 +32,7 @@ import {
 import { parseHosts } from "@/api/approvals";
 import { ApiError } from "@/api/client";
 import { AppLeftovers } from "./AppLeftovers";
+import { APP_KINDS, groupApps, usersOf, type AppKind, type AppUser } from "./appGroups";
 import { AppPublicAddresses } from "./AppPublicAddresses";
 import { PositionChecklist, choosablePositions } from "./PositionChecklist";
 import { RoleHolders } from "./RoleHolders";
@@ -190,6 +191,7 @@ export function AppsSection({
   const declaredKnown = declaredQuery.isSuccess;
   const statesKnown = statesQuery.isSuccess;
   const opened = rows.find((row) => row.profile === open);
+  const groups = groupApps(rows);
 
   return (
     <section>
@@ -219,38 +221,47 @@ export function AppsSection({
           <p className="admin-console__empty">{t("apps.none")}</p>
         ) : null
       ) : (
-        <div className="admin-console__table-wrap">
-          <table className="admin-console__table">
-            <thead>
-              <tr>
-                <th>{t("apps.app")}</th>
-                <th>{t("apps.state")}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.profile}>
-                  <td className="admin-console__mono">{row.profile}</td>
-                  <td>
-                    <Standing row={row} declaredKnown={declaredKnown} statesKnown={statesKnown} />{" "}
-                    <AwaitingBadge awaited={awaitedIntegrations(row, access)} />
-                  </td>
-                  <td>
-                    <button
-                      className="admin-console__btn"
-                      type="button"
-                      aria-haspopup="dialog"
-                      onClick={() => setOpen(row.profile)}
-                    >
-                      {t("apps.details")}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        APP_KINDS.filter((kind) => groups[kind].length > 0).map((kind) => (
+          <div key={kind} className="admin-console__subsection">
+            <h3 className="admin-console__subsection-title">{kindTitle(t, kind)}</h3>
+            <p className="admin-console__hint">{kindLead(t, kind)}</p>
+            <div className="admin-console__table-wrap">
+              <table className="admin-console__table admin-console__table--apps">
+                <thead>
+                  <tr>
+                    <th>{t("apps.app")}</th>
+                    <th>{t("apps.state")}</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {groups[kind].flatMap((entry) => [
+                    <AppListRow
+                      key={entry.row.profile}
+                      row={entry.row}
+                      usedBy={entry.usedBy}
+                      declaredKnown={declaredKnown}
+                      statesKnown={statesKnown}
+                      access={access}
+                      onOpen={setOpen}
+                    />,
+                    ...entry.children.map((child) => (
+                      <AppListRow
+                        key={child.profile}
+                        row={child}
+                        child
+                        declaredKnown={declaredKnown}
+                        statesKnown={statesKnown}
+                        access={access}
+                        onOpen={setOpen}
+                      />
+                    )),
+                  ])}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ))
       )}
 
       {opened ? (
@@ -259,6 +270,7 @@ export function AppsSection({
           // for one carries over to the next.
           key={opened.profile}
           row={opened}
+          usedBy={usersOf(opened.profile, rows)}
           tenant={tenant}
           declaredKnown={declaredKnown}
           statesKnown={statesKnown}
@@ -279,6 +291,71 @@ export function AppsSection({
 
       <RetainedSection tenant={tenant} declared={declaredQuery.data?.apps} />
     </section>
+  );
+}
+
+function kindTitle(t: TFunction, kind: AppKind): string {
+  if (kind === "service") return t("apps.kindService");
+  if (kind === "bridge") return t("apps.kindBridge");
+  if (kind === "action") return t("apps.kindAction");
+  return t("apps.kindApp");
+}
+
+function kindLead(t: TFunction, kind: AppKind): string {
+  if (kind === "service") return t("apps.kindLeadService");
+  if (kind === "bridge") return t("apps.kindLeadBridge");
+  if (kind === "action") return t("apps.kindLeadAction");
+  return t("apps.kindLeadApp");
+}
+
+/**
+ * One row of the list. A bridge or add-on is shown under its app, indented
+ * and marked; a component other components use names them, so nobody takes
+ * away what an app they keep depends on.
+ */
+function AppListRow({
+  row,
+  child = false,
+  usedBy = [],
+  declaredKnown,
+  statesKnown,
+  access,
+  onOpen,
+}: {
+  row: AppRow;
+  child?: boolean;
+  usedBy?: string[];
+  declaredKnown: boolean;
+  statesKnown: boolean;
+  access: Parameters<typeof awaitedIntegrations>[1];
+  onOpen: (profile: string) => void;
+}) {
+  const { t } = useTranslation();
+  const childLabel = row.state?.class === "bridge" ? t("apps.childBridge") : t("apps.childAddon");
+  return (
+    <tr className={child ? "admin-console__row--child" : undefined}>
+      <td>
+        <span className="admin-console__mono">{row.profile}</span>
+        {child ? <span className="admin-console__badge">{childLabel}</span> : null}
+        {usedBy.length > 0 ? (
+          <div className="admin-console__hint">{t("apps.usedBy", { apps: usedBy.join(", ") })}</div>
+        ) : null}
+      </td>
+      <td>
+        <Standing row={row} declaredKnown={declaredKnown} statesKnown={statesKnown} />{" "}
+        <AwaitingBadge awaited={awaitedIntegrations(row, access)} />
+      </td>
+      <td>
+        <button
+          className="admin-console__btn"
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => onOpen(row.profile)}
+        >
+          {t("apps.details")}
+        </button>
+      </td>
+    </tr>
   );
 }
 
@@ -354,6 +431,7 @@ function Standing({
  */
 function AppDetails({
   row,
+  usedBy,
   tenant,
   declaredKnown,
   statesKnown,
@@ -363,6 +441,8 @@ function AppDetails({
   onClose,
 }: {
   row: AppRow;
+  /** The other components that use this one: named before it is taken away. */
+  usedBy: AppUser[];
   tenant: string;
   declaredKnown: boolean;
   statesKnown: boolean;
@@ -408,7 +488,13 @@ function AppDetails({
         <IntegrationsPart row={row} tenant={tenant} onOpenIntegrations={onOpenIntegrations} />
         <PrivilegesPart row={row} />
         <AppPublicAddresses app={row.profile} addons={row.declared?.addons ?? []} />
-        <UninstallPart row={row} tenant={tenant} declaredKnown={declaredKnown} onOutcome={onOutcome} />
+        <UninstallPart
+          row={row}
+          usedBy={usedBy}
+          tenant={tenant}
+          declaredKnown={declaredKnown}
+          onOutcome={onOutcome}
+        />
         <AppLeftovers app={row.profile} />
         <div className="admin-console__dialog-footer">
           <button type="button" className="admin-console__btn" onClick={onClose}>
@@ -1209,11 +1295,13 @@ function ApprovePrivilege({
  */
 function UninstallPart({
   row,
+  usedBy,
   tenant,
   declaredKnown,
   onOutcome,
 }: {
   row: AppRow;
+  usedBy: AppUser[];
   tenant: string;
   declaredKnown: boolean;
   onOutcome: (outcome: Outcome) => void;
@@ -1221,6 +1309,9 @@ function UninstallPart({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { profile } = row;
+  // Who would stop working, each with what it uses this one for.
+  const users = usedBy.map((user) => (user.contract ? `${user.profile} (${user.contract})` : user.profile)).join(", ");
+  const usedByWarning = users ? t("apps.uninstallUsedBy", { app: profile, apps: users }) : "";
   const uninstall = useMutation({
     mutationFn: () => uninstallApp(profile),
     onSuccess: (result) => {
@@ -1235,13 +1326,15 @@ function UninstallPart({
       {row.declared || !declaredKnown ? (
         <>
           <p className="admin-console__lead">{t("apps.uninstallLead")}</p>
+          {usedByWarning ? <p className="admin-console__warning">{usedByWarning}</p> : null}
           <div className="admin-console__actions">
             <button
               type="button"
               className="admin-console__btn admin-console__btn--danger"
               disabled={uninstall.isPending}
               onClick={() => {
-                if (window.confirm(t("apps.uninstallConfirm", { app: profile, tenant }))) uninstall.mutate();
+                const confirm = t("apps.uninstallConfirm", { app: profile, tenant });
+                if (window.confirm(usedByWarning ? `${usedByWarning}\n\n${confirm}` : confirm)) uninstall.mutate();
               }}
             >
               {t("apps.uninstall")}

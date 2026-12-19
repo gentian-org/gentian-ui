@@ -1295,6 +1295,17 @@ export type AppState = {
    */
   trustTier?: string;
   holds?: AppHold[];
+  /**
+   * What the component is: its class (app, shared-app, bridge, action) and the
+   * profile's launch, `none` for an app programs call and nobody opens.
+   * Absent from an operator older than these fields.
+   */
+  class?: string;
+  launch?: string;
+  /** For a bridge, the profile of the app it connects. */
+  bridgeOf?: string;
+  /** The integrations whose provider the profile names: what this one works with. */
+  uses?: { contract: string; provider: string }[];
   /** The app's add-ons the cluster holds a component for, each with its own. */
   addons?: {
     profile: string;
