@@ -35,9 +35,10 @@ async function accountFetch<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     let detail = "";
     try {
-      const body = (await response.json()) as { detail?: string };
-      if (body.detail) {
-        detail = `: ${body.detail}`;
+      const body = (await response.json()) as { detail?: unknown; error?: string };
+      const said = typeof body.detail === "string" ? body.detail : body.error;
+      if (said) {
+        detail = `: ${said}`;
       }
     } catch {
       // ignore
@@ -74,4 +75,36 @@ export function revokeAccountSession(sessionId: string) {
 
 export function revokeAllAccountSessions() {
   return accountFetch<void>("/account/sessions/revoke-all", { method: "POST" });
+}
+
+// A team's lead: the teams they lead, and each one's members. The registrar
+// decides whether the caller leads the team a path names.
+
+export type LedTeam = { name: string; title?: string };
+export type TeamPerson = { id: string; username?: string; name?: string };
+export type TeamPeople = { team: string; members: TeamPerson[]; leads: TeamPerson[] };
+
+function teamPath(team: string) {
+  return `/account/teams/${encodeURIComponent(team)}`;
+}
+
+export function fetchLedTeams() {
+  return accountFetch<{ leads: LedTeam[] }>("/account/teams");
+}
+
+export function fetchTeamPeople(team: string) {
+  return accountFetch<TeamPeople>(`${teamPath(team)}/members`);
+}
+
+export function searchTeamCandidates(team: string, search: string) {
+  return accountFetch<{ people: TeamPerson[] }>(
+    `${teamPath(team)}/candidates?search=${encodeURIComponent(search.trim())}`,
+  );
+}
+
+export function changeTeamMember(team: string, person: string, add: boolean) {
+  return accountFetch<{ changed: boolean }>(`${teamPath(team)}/members/${add ? "add" : "remove"}`, {
+    method: "POST",
+    body: JSON.stringify({ person }),
+  });
 }
