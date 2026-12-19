@@ -32,6 +32,17 @@ export function namesOwnCatalogue(sources: CatalogueSourcesResponse | undefined)
   return (sources?.catalogues ?? []).some((source) => source.scope === "tenant");
 }
 
+/**
+ * The catalogs the Catalogs tab lists. On a cluster that belongs to an App
+ * Store, the cluster's defaults are the store's: their apps are installed
+ * through the store, so only the workspace's own catalogs are listed. On a
+ * cluster without a store, the cluster's catalogs are all there is.
+ */
+export function listedSources(sources: CatalogueSourcesResponse | undefined): CatalogueSource[] {
+  const all = sources?.catalogues ?? [];
+  return sources?.storeUrl ? all.filter((source) => source.scope === "tenant") : all;
+}
+
 export type CatalogueSourcesResponse = {
   tenant: string;
   /** Where to send somebody for everything this cluster does not list. */

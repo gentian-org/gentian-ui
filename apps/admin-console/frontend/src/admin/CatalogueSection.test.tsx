@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import "@/lib/i18n";
-import type { AskedEgress, AskedIntegration } from "@/api/catalogue";
+import { listedSources, type AskedEgress, type AskedIntegration } from "@/api/catalogue";
 import { InstallAsks, InstallDialog, InstallIntegrations } from "./CatalogueSection";
 
 const asks: AskedEgress[] = [
@@ -131,5 +131,23 @@ describe("InstallDialog", () => {
       ["Workspace administrator", false],
       ["Sales", false],
     ]);
+  });
+});
+
+describe("listedSources", () => {
+  const catalogues = [
+    { name: "gentian", scope: "cluster" as const, addedBy: "cluster" },
+    { name: "partner", scope: "cluster" as const, addedBy: "store" },
+    { name: "own", scope: "tenant" as const, addedBy: "cluster" },
+  ];
+
+  it("lists only the workspace's own catalogs when the cluster has an App Store", () => {
+    const listed = listedSources({ tenant: "demo", storeUrl: "https://store.example", catalogues });
+    expect(listed.map((source) => source.name)).toEqual(["own"]);
+  });
+
+  it("lists the cluster's catalogs too when there is no App Store", () => {
+    const listed = listedSources({ tenant: "demo", storeUrl: "", catalogues });
+    expect(listed.map((source) => source.name)).toEqual(["gentian", "partner", "own"]);
   });
 });
