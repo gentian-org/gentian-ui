@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   fetchAccountProfile,
   fetchAccountSessions,
+  fetchLedTeams,
   revokeAccountSession,
   revokeAllAccountSessions,
   updateAccountProfile,
@@ -10,13 +11,14 @@ import {
 import { accountConsoleUrl } from "@/auth/oidc";
 import { DevicesTab } from "@/account/DevicesTab";
 import { ConnectionsTab } from "@/account/ConnectionsTab";
+import { TeamsTab } from "@/account/TeamsTab";
 import { arrivalShown, pendingArrival } from "@/account/arrival";
 import { fetchConnections } from "@/api/connections";
 import "@/styles/shell-panel.css";
 
 import { useTranslation } from "react-i18next";
 import { formatDateTime } from "@/lib/locale";
-type AccountTab = "profile" | "security" | "sessions" | "devices" | "connections";
+type AccountTab = "profile" | "security" | "sessions" | "devices" | "connections" | "teams";
 
 type AccountPanelProps = {
   embedded?: boolean;
@@ -44,6 +46,9 @@ export function AccountPanel({ embedded = false }: AccountPanelProps) {
     queryFn: fetchConnections,
   });
   const hasConnections = connectionsQuery.data?.available === true || tab === "connections";
+  // The tab is there only for a person who leads a team.
+  const teamsQuery = useQuery({ queryKey: ["account", "teams"], queryFn: fetchLedTeams, retry: false });
+  const ledTeams = teamsQuery.data?.leads ?? [];
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -123,9 +128,11 @@ export function AccountPanel({ embedded = false }: AccountPanelProps) {
               ["sessions", "Sessions"],
               ["devices", "Devices"],
               ["connections", "Connections"],
+              ["teams", "Teams"],
             ] as const
           )
             .filter(([id]) => id !== "connections" || hasConnections)
+            .filter(([id]) => id !== "teams" || ledTeams.length > 0)
             .map(([id, label]) => (
             <button
               key={id}
@@ -287,6 +294,7 @@ export function AccountPanel({ embedded = false }: AccountPanelProps) {
           )}
           {tab === "devices" && <DevicesTab />}
           {tab === "connections" && <ConnectionsTab arrival={arrival} />}
+          {tab === "teams" && ledTeams.length > 0 && <TeamsTab teams={ledTeams} />}
         </div>
       </div>
     </div>

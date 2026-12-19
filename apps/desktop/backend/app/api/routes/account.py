@@ -8,6 +8,9 @@ registrar, which acts on the token's subject and nobody else (gentian-os
 docs/concepts/iam.md §1.4a). Keycloak's own account API is not used: it takes
 only a token made out to its account client, and the edge's token is not one.
 
+A team's lead manages its members here too (the routes under /teams): the
+registrar decides whether the caller leads the team, as for everything else.
+
 The address is not changed here: it is where a password link is sent, and the
 tenant's administrators change it. The password is not changed here either:
 the realm's own pages do that, at sign-in.
@@ -17,8 +20,9 @@ milliseconds, a session's clients as ``[{"clientName": ...}]``.
 """
 
 from datetime import datetime
+from urllib.parse import quote, urlencode
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
@@ -169,3 +173,81 @@ async def account_revoke_all_sessions(
 ) -> Response:
     url = f"{_registrar(settings)}/actions/end-own-other-sessions"
     return _relay(await _ask("POST", url, _token(credentials)))
+
+
+# The teams the caller leads, and their members. A lead adds and removes a
+# team's members and nothing else; the registrar asks the rights store
+# whether the caller leads the team the path names (can_manage_members) and
+# answers the teams of the caller alone.
+
+
+class TeamMemberRequest(BaseModel):
+    person: str = Field(min_length=1, max_length=255)
+
+
+def _team(team: str) -> str:
+    return f"/teams/{quote(team, safe='')}"
+
+
+@router.get("/teams")
+async def account_teams(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """The teams the caller leads."""
+    if settings.auth_disabled:
+        return Response(content='{"leads":[]}', media_type="application/json")
+    url = f"{_registrar(settings)}/account/teams"
+    return _relay(await _ask("GET", url, _token(credentials)))
+
+
+@router.get("/teams/{team}/members")
+async def account_team_members(
+    team: str,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Who is in a team the caller leads, and who leads it."""
+    url = f"{_registrar(settings)}{_team(team)}/members"
+    return _relay(await _ask("GET", url, _token(credentials)))
+
+
+@router.get("/teams/{team}/candidates")
+async def account_team_candidates(
+    team: str,
+    search: str = Query(min_length=2, max_length=100),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """The workspace's people whose name matches, for the lead to add one."""
+    url = f"{_registrar(settings)}{_team(team)}/candidates?{urlencode({'search': search})}"
+    return _relay(await _ask("GET", url, _token(credentials)))
+
+
+@router.post("/teams/{team}/members/add")
+async def account_team_add_member(
+    team: str,
+    body: TeamMemberRequest,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Add one of the workspace's people to a team the caller leads."""
+    url = f"{_registrar(settings)}{_team(team)}/actions/add-member"
+    return _relay(await _ask("POST", url, _token(credentials), {"person": body.person}))
+
+
+@router.post("/teams/{team}/members/remove")
+async def account_team_remove_member(
+    team: str,
+    body: TeamMemberRequest,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Remove a member from a team the caller leads."""
+    url = f"{_registrar(settings)}{_team(team)}/actions/remove-member"
+    return _relay(await _ask("POST", url, _token(credentials), {"person": body.person}))
