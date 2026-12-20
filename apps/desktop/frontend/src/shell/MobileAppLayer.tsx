@@ -1,3 +1,5 @@
+import { FRAME_PERMISSIONS } from "@/lib/framePermissions";
+
 type MobileAppLayerProps = {
   url: string | null;
   title: string;
@@ -14,7 +16,7 @@ export function MobileAppLayer({ url, title }: MobileAppLayerProps) {
         title={title}
         src={url}
         className="h-full w-full flex-1 border-0 bg-white"
-        allow="geolocation; microphone; camera; encrypted-media; storage-access *; notifications"
+        allow={FRAME_PERMISSIONS}
       />
     </div>
   );
