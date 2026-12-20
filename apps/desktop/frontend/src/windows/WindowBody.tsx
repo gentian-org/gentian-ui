@@ -1,3 +1,4 @@
+import { FRAME_PERMISSIONS } from "@/lib/framePermissions";
 import { useEffect, useState } from "react";
 import { AccountPanel } from "@/account/AccountPanel";
 import { SettingsPanel } from "@/settings/SettingsPanel";
@@ -72,7 +73,7 @@ export function WindowBody({ win, onIframeLoad }: WindowBodyProps) {
       title={win.title}
       src={win.url}
       className="shell-window__body"
-      allow="geolocation; microphone; camera; encrypted-media; storage-access *; notifications"
+      allow={FRAME_PERMISSIONS}
       onLoad={onIframeLoad}
     />
   );
