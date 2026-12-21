@@ -195,6 +195,20 @@ describe("AccessSection", () => {
     expect(html).toContain('grid-cell--pendingLoss" title="Would be lost once saved: it comes only through Sales manager"');
   });
 
+  it("asks for everything the matrix reads while its rows are still being read", () => {
+    // Nothing read yet: the matrix says so. What it reads once the rows are
+    // there has to be asked for in this render too, or the next render calls
+    // a hook this one did not.
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const html = renderToString(
+      <QueryClientProvider client={client}>
+        <PersonRoleMatrix access={executive} own={positions.positions} />
+      </QueryClientProvider>,
+    );
+    expect(text(html)).toContain("Reading");
+    expect(client.getQueryCache().find({ queryKey: ["admin", "teams"] })).toBeDefined();
+  });
+
   it("says so when a person holds nothing", () => {
     const empty: PersonAccess = {
       tenant: "acme",

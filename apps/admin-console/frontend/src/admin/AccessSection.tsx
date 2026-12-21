@@ -223,10 +223,12 @@ export function PersonRoleMatrix({
       retry: false,
     })),
   });
+  // Before the early return: a hook called only once the rows are read is one
+  // more hook than the render before, which React refuses.
+  const teams = useTeams();
   if (loading) return <p className="admin-console__loading">{t("access.reading")}</p>;
   const gains = draftGains(tickedAccess.flatMap((q) => (q.data ? [q.data] : [])));
   const lost = draftLosses(access, unticked);
-  const teams = useTeams();
   const names = (positions: string[]) => positions.map((p) => positionLabel(t, p, own)).join(", ");
   const through = (state: { positions: string[]; teams: string[] }) =>
     [
