@@ -1,8 +1,24 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import "@/lib/i18n";
 import type { Assignment } from "@/api/admin";
-import { directRoles, invitable, InvitationLink, type PositionChoice } from "./MembersSection";
+import { DirectRoles, directRoles, invitable, InvitationLink, type PositionChoice } from "./MembersSection";
+
+describe("DirectRoles", () => {
+  it("is folded under its title, closed when a person is opened", () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(["admin", "apps", "status"], { tenant: "acme", apps: [] });
+    const html = renderToString(
+      <QueryClientProvider client={client}>
+        <DirectRoles person="p1" assignments={[]} pending={{}} onChanged={() => {}} />
+      </QueryClientProvider>,
+    );
+    expect(html).toMatch(/<details class="[^"]*admin-console__fold[^"]*">/);
+    expect(html).not.toMatch(/<details[^>]* open/);
+    expect(html).toMatch(/<summary[^>]*>Roles beside their positions<\/summary>/);
+  });
+});
 
 describe("invitable", () => {
   // The registrar gives every invited person the position User, so the

@@ -504,8 +504,11 @@ export function directRoles(assignments: Assignment[]): Assignment[] {
  * hold: an engineer who administers one app. Written at once, unlike the
  * positions above, which wait for Save: a role is one decision about one
  * person, and there is nothing to collect it with.
+ *
+ * Folded, and closed when a person is opened: the matrix has a row for every
+ * installed app, and the exception is not what a person is opened for.
  */
-function DirectRoles({
+export function DirectRoles({
   person,
   assignments,
   pending,
@@ -535,8 +538,8 @@ function DirectRoles({
   const strays = directRoles(assignments).filter((a) => !shown.has(a.app ?? ""));
 
   return (
-    <div className="admin-console__subsection">
-      <h4 className="admin-console__subsection-title">{t("members.directRoles")}</h4>
+    <details className="admin-console__subsection admin-console__fold">
+      <summary className="admin-console__subsection-title">{t("members.directRoles")}</summary>
       <p className="admin-console__hint">{t("members.directRolesMatrixHint")}</p>
       {access.isError ? <p className="admin-console__error">{t("access.cannotBeRead")}</p> : null}
       <PersonRoleMatrix
@@ -566,7 +569,7 @@ function DirectRoles({
       {change.isError && <p className="admin-console__error">{String(change.error)}</p>}
       {change.data?.totpRequired ? <p className="admin-console__hint">{t("members.secondFactorRequired")}</p> : null}
       {change.data?.warning ? <p className="admin-console__error">{change.data.warning}</p> : null}
-    </div>
+    </details>
   );
 }
 
