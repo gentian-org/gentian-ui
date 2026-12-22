@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import "@/lib/i18n";
 import type { PrivilegeGrant, WorkspaceBuilds } from "@/api/apps";
 import { parseHosts } from "@/api/approvals";
+import { redirectsOf } from "./AppPublicAddresses";
 import { RequestedHosts } from "./ApprovalsSection";
 import { BuildKeyView, TrustedDomainsView, WithdrawGrant } from "./PerimeterSection";
 
@@ -119,5 +120,16 @@ describe("BuildKeyView", () => {
     expect(html).toContain("perimeter approver approves it");
     expect(html).not.toContain("Approve this key");
     expect(html).toContain("Trust no build key");
+  });
+});
+
+describe("redirect addresses of a token entry", () => {
+  it("reads the addresses typed into an approval, one per line and each once", () => {
+    expect(
+      redirectsOf(
+        " https://chat.acme.example/oauth/clients/mcp:tools/callback \n\nhttps://b.acme.example/cb\nhttps://b.acme.example/cb\n",
+      ),
+    ).toEqual(["https://chat.acme.example/oauth/clients/mcp:tools/callback", "https://b.acme.example/cb"]);
+    expect(redirectsOf("  \n")).toEqual([]);
   });
 });

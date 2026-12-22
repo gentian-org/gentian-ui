@@ -34,6 +34,19 @@ const day = (value?: string) => (value ? formatDate(value) : "");
  */
 const isPublic = (entry: ExposureEntry) => entry.publicAddress !== false;
 
+/**
+ * The redirect addresses typed into an approval: one per line, as written and
+ * each once. Whether a line is an address is the director's to decide.
+ */
+export const redirectsOf = (text: string) => [
+  ...new Set(
+    text
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line !== ""),
+  ),
+];
+
 /** An entry as the command names it: `<app instance>/<entry>`. */
 const nameOf = (entry: ExposureEntry) => `${entry.install}/${entry.exposureName}`;
 
@@ -397,6 +410,8 @@ function ApproveDialog({
   const [expires, setExpires] = useState("");
   const [reason, setReason] = useState("");
   const [acknowledged, setAcknowledged] = useState(false);
+  // A review keeps the addresses approved before unless the person removes one.
+  const [redirects, setRedirects] = useState((entry.approval?.clientRedirectURIs ?? []).join("\n"));
 
   useEffect(() => {
     const dialog = ref.current;
@@ -412,6 +427,8 @@ function ApproveDialog({
   const approval = entry.approval;
   const paths = entry.paths ?? [];
   const denied = entry.denyPaths ?? [];
+  const tokenEntry = entry.kind === "tokenEntry";
+  const declared = entry.clientRedirectURIs ?? [];
   const values = { entry: entry.exposureName, app: entry.install, tenant, name };
   const confirmed = typed.trim() === name && (!main || (rule !== "" && acknowledged));
 
@@ -424,6 +441,10 @@ function ApproveDialog({
     if (reason.trim()) body.reason = reason.trim();
     // A day is the end of that day, UTC, as the command reads it.
     if (expires) body.expiresAt = `${expires}T23:59:59Z`;
+    if (tokenEntry) {
+      const added = redirectsOf(redirects);
+      if (added.length > 0) body.clientRedirectURIs = added;
+    }
     if (main) {
       body.apex = true;
       body.acknowledgeMainAddressRule = acknowledged;
@@ -523,6 +544,23 @@ function ApproveDialog({
               <div className="admin-console__edit-row-value">{entry.rateLimit}</div>
             </div>
           ) : null}
+          {tokenEntry ? (
+            <div className="admin-console__edit-row">
+              <div className="admin-console__edit-row-label">{t("apps.publicReturnsTo")}</div>
+              <div className="admin-console__edit-row-value">
+                {declared.length > 0 ? (
+                  declared.map((uri) => (
+                    <div key={uri} className="admin-console__mono">
+                      {uri}
+                    </div>
+                  ))
+                ) : (
+                  <span>{t("apps.publicReturnsToNone")}</span>
+                )}
+                <div className="admin-console__hint">{t("apps.publicReturnsToHint")}</div>
+              </div>
+            </div>
+          ) : null}
           {entry.state !== "requested" && approval ? (
             <div className="admin-console__edit-row">
               <div className="admin-console__edit-row-label">{t("apps.publicSoFar")}</div>
@@ -565,6 +603,23 @@ function ApproveDialog({
             onChange={(e) => setReason(e.target.value)}
           />
         </label>
+        {tokenEntry ? (
+          <>
+            <label className="admin-console__label" htmlFor="public-approve-redirects">
+              <span className="admin-console__label-text">{t("apps.publicRedirectsLabel")}</span>
+              <textarea
+                id="public-approve-redirects"
+                rows={3}
+                value={redirects}
+                autoComplete="off"
+                spellCheck={false}
+                disabled={pending}
+                onChange={(e) => setRedirects(e.target.value)}
+              />
+            </label>
+            <p className="admin-console__hint">{t("apps.publicRedirectsHint")}</p>
+          </>
+        ) : null}
         <p className="admin-console__hint">{t("apps.publicRecorded")}</p>
 
         {main ? (
@@ -668,6 +723,17 @@ function AddressCell({ entry, app }: { entry: ExposureEntry; app?: string }) {
       </div>
       {/* The kind of entry, in the director's own words. */}
       {entry.kindLabel ? <div className="admin-console__hint">{entry.kindLabel}</div> : null}
+      {/* What the approver added to where a program may be sent back to. */}
+      {(entry.approval?.clientRedirectURIs ?? []).length > 0 && entry.state !== "unmatched" ? (
+        <div className="admin-console__hint">
+          {t("apps.publicRedirectsApproved")}
+          {(entry.approval?.clientRedirectURIs ?? []).map((uri) => (
+            <div key={uri} className="admin-console__mono">
+              {uri}
+            </div>
+          ))}
+        </div>
+      ) : null}
       {/* Why it has no address, or why an earlier approval does not cover it: the director's own words. */}
       {entry.note && entry.state !== "unmatched" ? <div className="admin-console__hint">{entry.note}</div> : null}
     </>

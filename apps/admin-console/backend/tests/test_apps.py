@@ -300,6 +300,19 @@ def test_the_kind_the_dialog_showed_travels_with_the_approval(monkeypatch, kind)
     assert seen["json"] == {"kind": kind}
 
 
+def test_a_token_entrys_further_redirect_addresses_travel_as_given(monkeypatch):
+    """The addresses the approver typed reach the director as they are: it,
+    and not this relay, decides what an address is."""
+    seen: dict = {}
+    _fake_client(monkeypatch, {"status": "updated", "commit": "a1b2c3d4"}, seen, status=202)
+    sent = {
+        "kind": "tokenEntry",
+        "clientRedirectURIs": ["https://chat.acme.example/oauth/clients/mcp:tools/callback"],
+    }
+    assert _client().put(_entry, json=sent, headers=_person).status_code == 202
+    assert seen["json"] == sent
+
+
 def test_a_refusal_for_another_kind_is_the_directors(monkeypatch):
     seen: dict = {}
     refusal = {
@@ -331,6 +344,11 @@ def test_a_refusal_for_another_kind_is_the_directors(monkeypatch):
         {"apex": "yes"},
         {"reason": 7},
         {"expiresAt": 20270331},
+        # Redirect addresses that are not a list of words, or more of them
+        # than the director takes.
+        {"clientRedirectURIs": "https://chat.acme.example/cb"},
+        {"clientRedirectURIs": [7]},
+        {"clientRedirectURIs": [f"https://a.example/{n}" for n in range(9)]},
     ],
 )
 def test_an_approval_saying_anything_else_reaches_nobody(monkeypatch, body):
