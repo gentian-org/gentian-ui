@@ -195,6 +195,26 @@
   margin-top: 0;
 }
 
+/* Each provider's credentials form one group. The wrapper owns the space that
+   sets a group apart from the one above, and the header is a labeled hairline
+   rule -- as large and as dark as the card titles it heads, not weaker -- so it
+   is unmistakable where one provider's values end and the next begin. */
+.admin-console__group {
+  margin-top: 2rem;
+}
+
+.admin-console__group:first-of-type {
+  margin-top: 1.25rem;
+}
+
+.admin-console__group > .admin-console__group-title {
+  margin: 0 0 0.75rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--gtn-border);
+  font-size: 0.9375rem;
+  color: var(--gtn-ink-1);
+}
+
 .admin-console__subsection > .admin-console__lead {
   margin-bottom: 1rem;
 }

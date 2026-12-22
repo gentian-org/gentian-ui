@@ -223,6 +223,7 @@
     "provider_google": "Google Cloud",
     "provider_hetzner": "Hetzner",
     "provider_infomaniak": "Infomaniak",
+    "provider_mistral": "Mistral",
     "provider_rfc2136": "RFC 2136"
   },
   "customizationDebt": {
