@@ -540,7 +540,13 @@ export function setAppUpdateMode(tenant: string, profile: string, mode: string) 
 // --- The platform release the cluster runs (versioning.md §2.1) ------------
 
 /** spec.release as the Cluster claim declares it. */
-export type ReleaseSpec = { track?: string; version?: string; autoUpgrade?: string };
+export type ReleaseSpec = {
+  track?: string;
+  version?: string;
+  autoUpgrade?: string;
+  /** The steps by hand are done up to this release. */
+  confirmed?: string;
+};
 
 /** status.release as the operator wrote it. */
 export type ReleaseStatus = {
@@ -553,6 +559,12 @@ export type ReleaseStatus = {
   available?: string;
   pending?: string;
   pendingNotes?: string;
+  /** What a person does for the pending release, where that keeps the mode from taking it. */
+  pendingManual?: string;
+  /** The newest release with steps by hand that nobody has confirmed; the mode takes nothing while it is set. */
+  unconfirmed?: string;
+  unconfirmedManual?: string;
+  unconfirmedNotes?: string;
 };
 
 export type ReleaseView = {
@@ -574,6 +586,17 @@ export function setClusterRelease(want: ReleaseSpec) {
   return apiFetch<{ status: string; commit?: string }>("/cluster/release", {
     method: "POST",
     body: JSON.stringify(want),
+  });
+}
+
+/**
+ * Say that the steps by hand of the release the cluster runs are done: one
+ * signed commit by the director. Until then the cluster's mode takes nothing.
+ */
+export function confirmClusterRelease() {
+  return apiFetch<{ status: string; commit?: string }>("/cluster/release/confirm", {
+    method: "POST",
+    body: JSON.stringify({}),
   });
 }
 

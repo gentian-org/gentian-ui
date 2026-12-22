@@ -1395,7 +1395,15 @@
     "trackLabel": "Branch",
     "follow": "Follow branch",
     "committed": "Committed. The operator moves the cluster once Argo CD has synced the claim; this page follows it.",
-    "unchanged": "The claim already says so; nothing was committed."
+    "unchanged": "The claim already says so; nothing was committed.",
+    "confirmed": "Confirmed",
+    "confirmedUpTo": "The steps by hand are done up to {{version}}",
+    "unconfirmed": "{{version}} needed a person, and nobody has confirmed that its steps are done. Until then the cluster takes no release by itself.",
+    "needs": "It needs: {{manual}}.",
+    "confirm": "Confirm",
+    "confirmAsk": "Confirm that the steps by hand of {{version}} are done on this cluster? The console cannot check that.",
+    "confirmedNow": "Confirmed. The cluster takes releases by itself again once the operator has read the claim; this page follows it.",
+    "pendingManual": "{{version}} is out and waits for a person. It needs: {{manual}}."
   },
   "clusterRoles": {
     "title": "Cluster roles",

@@ -102,6 +102,45 @@ def test_setting_the_release_is_the_directors_action_with_the_body_as_sent(monke
     assert r.json()["commit"] == "abc1234"
 
 
+@pytest.mark.parametrize("body", [None, {"version": "v0.5.7"}])
+def test_confirming_a_release_is_the_directors_action(monkeypatch, body):
+    seen: dict = {}
+    _fake_client(
+        monkeypatch,
+        lambda m, url: httpx.Response(
+            202, json={"status": "updated", "commit": "abc1234"}, request=httpx.Request(m, url)
+        ),
+        seen,
+    )
+    client = TestClient(_app(_settings()))
+    r = client.post(
+        "/api/v1/cluster/release/confirm",
+        json=body,
+        headers={"Authorization": "Bearer person-token"},
+    )
+    assert r.status_code == 202
+    assert seen["method"] == "POST"
+    assert seen["url"] == "http://director.test:8080/v1/clusters/demo/actions/confirm-release"
+    assert seen["json"] == (body or {})
+    assert seen["auth"] == "Bearer person-token"
+    assert r.json()["commit"] == "abc1234"
+
+
+def test_nothing_to_confirm_comes_back_as_the_director_says_it(monkeypatch):
+    seen: dict = {}
+    _fake_client(
+        monkeypatch,
+        lambda m, url: httpx.Response(
+            409, json={"error": "nothing to confirm"}, request=httpx.Request(m, url)
+        ),
+        seen,
+    )
+    client = TestClient(_app(_settings()))
+    r = client.post("/api/v1/cluster/release/confirm", headers={"Authorization": "Bearer t"})
+    assert r.status_code == 409
+    assert r.json()["error"] == "nothing to confirm"
+
+
 @pytest.mark.parametrize("status", [400, 403])
 def test_a_refusal_comes_back_unchanged(monkeypatch, status):
     seen: dict = {}
