@@ -180,6 +180,11 @@ export type ExposureApproval = {
   reason?: string;
   lastReviewedBy?: string;
   lastReviewedAt?: string;
+  /**
+   * On a token entry: the further addresses the approver approved, beside
+   * the profile's, that a program is sent back to after sign-in.
+   */
+  clientRedirectURIs?: string[];
 };
 
 /**
@@ -216,6 +221,8 @@ export type ExposureEntry = {
   host?: string;
   paths?: string[];
   denyPaths?: string[];
+  /** On a token entry: where the app's profile lets a program be sent back to after sign-in. */
+  clientRedirectURIs?: string[];
   authMode?: string;
   /** The profile declares that nobody signs in. */
   anyoneWithoutSignIn?: boolean;
@@ -355,6 +362,11 @@ export type ExposureApprovalRequest = {
   reason?: string;
   apex?: boolean;
   acknowledgeMainAddressRule?: boolean;
+  /**
+   * On a token entry: the further redirect addresses this approval carries.
+   * They replace the ones approved before; absent approves none.
+   */
+  clientRedirectURIs?: string[];
 };
 
 const entryPath = (install: string, name: string) =>

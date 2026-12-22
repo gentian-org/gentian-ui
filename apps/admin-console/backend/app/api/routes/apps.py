@@ -195,6 +195,11 @@ class ExposureApproval(BaseModel):
     # The approver says the director's rule for the main address is true of
     # the site. Only what the person sent travels; nothing here sets it.
     acknowledgeMainAddressRule: StrictBool | None = None
+    # On a token entry: further addresses a program may be sent back to after
+    # sign-in, beside the profile's. The director decides what an address is
+    # and refuses them on any other kind of entry; here only their number is
+    # held, to what the director takes.
+    clientRedirectURIs: list[StrictStr] | None = Field(default=None, max_length=8)
 
 
 @router.put("/exposures/{install}/{name}")
