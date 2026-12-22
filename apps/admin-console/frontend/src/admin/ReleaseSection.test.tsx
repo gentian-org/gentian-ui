@@ -75,6 +75,40 @@ describe("ReleaseSection", () => {
     expect(html).toContain("Take v0.5.7");
   });
 
+  it("names the release a cluster waits for, from when it is taken, and the delay", () => {
+    const html = render({
+      cluster: "demo",
+      spec: { version: "v0.5.8", autoUpgrade: "patch", delayDays: 7 },
+      status: { state: "Applied", revision: "v0.5.8", waiting: "v0.5.9", waitingUntil: "2026-12-29T00:00:00Z" },
+      windowOpen: true,
+    });
+    expect(html).toContain("v0.5.9 is out and inside the cluster");
+    expect(html).toContain("delay of 7 days");
+    expect(html).toContain("2026");
+    expect(html).toContain("Take v0.5.9");
+    expect(html).toContain("7 days after a release");
+    expect(html).toMatch(/type="number"[^>]*value="7"/);
+  });
+
+  it("shows the default delay where the claim names none", () => {
+    const html = render({
+      cluster: "demo",
+      spec: { version: "v0.5.8", autoUpgrade: "minor" },
+      status: { state: "Applied", revision: "v0.5.8" },
+      windowOpen: true,
+    });
+    expect(html).toContain("3 days after a release");
+    expect(html).toMatch(/type="number"[^>]*value="3"/);
+  });
+
+  it("shows no delay for a mode that takes nothing by itself, nor for a track", () => {
+    for (const spec of [{ version: "v0.5.8", autoUpgrade: "none" }, { track: "develop" }]) {
+      const html = render({ cluster: "demo", spec, windowOpen: true });
+      expect(html).not.toContain("after a release");
+      expect(html).not.toContain('type="number"');
+    }
+  });
+
   it("says when nothing is declared and offers to set a release", () => {
     const html = render({ cluster: "demo", spec: {}, windowOpen: true });
     expect(html).toContain("declares no release");

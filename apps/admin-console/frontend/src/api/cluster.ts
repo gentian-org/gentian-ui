@@ -546,7 +546,13 @@ export type ReleaseSpec = {
   autoUpgrade?: string;
   /** The steps by hand are done up to this release. */
   confirmed?: string;
+  /** Days after a release's date before the mode takes it; absent, RELEASE_DEFAULT_DELAY_DAYS. */
+  delayDays?: number;
 };
+
+/** The delay of a claim that names none, and the longest a claim may name (gentian-os versioning.md). */
+export const RELEASE_DEFAULT_DELAY_DAYS = 3;
+export const RELEASE_MAX_DELAY_DAYS = 90;
 
 /** status.release as the operator wrote it. */
 export type ReleaseStatus = {
@@ -565,6 +571,9 @@ export type ReleaseStatus = {
   unconfirmed?: string;
   unconfirmedManual?: string;
   unconfirmedNotes?: string;
+  /** A release the mode takes once the cluster's delay has passed, and from when. */
+  waiting?: string;
+  waitingUntil?: string;
 };
 
 export type ReleaseView = {

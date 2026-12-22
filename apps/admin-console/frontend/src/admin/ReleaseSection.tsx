@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { confirmClusterRelease, fetchClusterRelease, setClusterRelease, type ReleaseSpec } from "@/api/cluster";
+import {
+  confirmClusterRelease,
+  fetchClusterRelease,
+  RELEASE_DEFAULT_DELAY_DAYS,
+  RELEASE_MAX_DELAY_DAYS,
+  setClusterRelease,
+  type ReleaseSpec,
+} from "@/api/cluster";
+import { formatDateTime } from "@/lib/format";
 import "./admin.css";
 
 const MODES = ["none", "patch", "minor"] as const;
@@ -23,6 +31,7 @@ export function ReleaseSection() {
   const [version, setVersion] = useState("");
   const [mode, setMode] = useState<string>("");
   const [track, setTrack] = useState("");
+  const [delay, setDelay] = useState("");
 
   const view = useQuery({ queryKey: RELEASE_QUERY_KEY, queryFn: fetchClusterRelease });
   const refresh = () => queryClient.invalidateQueries({ queryKey: RELEASE_QUERY_KEY });
@@ -33,6 +42,7 @@ export function ReleaseSection() {
       setOutcome(answer.status === "unchanged" ? t("release.unchanged") : t("release.committed"));
       setVersion("");
       setTrack("");
+      setDelay("");
       void refresh();
     },
     onError: (err: Error) => setOutcome(err.message),
@@ -57,6 +67,13 @@ export function ReleaseSection() {
   const spec = data.spec ?? {};
   const status = data.status ?? {};
   const currentMode = spec.autoUpgrade || "none";
+  const currentDelay = spec.delayDays ?? RELEASE_DEFAULT_DELAY_DAYS;
+  const wantMode = mode || currentMode;
+  // The delay belongs to a mode that takes releases by itself.
+  const delayApplies = wantMode !== "none";
+  // The release the form sets: the one typed, or the one the claim names,
+  // so that the mode or the delay changes without typing the version again.
+  const wantVersion = version || spec.version || "";
   const window =
     data.window?.start && data.window?.end
       ? `${data.window.start}–${data.window.end} ${data.window.timezone ?? "UTC"}`
@@ -82,6 +99,12 @@ export function ReleaseSection() {
               ? t("release.followsTrack", { track: spec.track })
               : t("release.undeclared")}
         </dd>
+        {spec.version && currentMode !== "none" ? (
+          <>
+            <dt>{t("release.delay")}</dt>
+            <dd>{t("release.delayDays", { count: currentDelay })}</dd>
+          </>
+        ) : null}
         {spec.confirmed ? (
           <>
             <dt>{t("release.confirmed")}</dt>
@@ -115,6 +138,25 @@ export function ReleaseSection() {
 
       {status.available ? (
         <p className="admin-console__meta">{t("release.available", { version: status.available, mode: currentMode })}</p>
+      ) : null}
+      {status.waiting ? (
+        <div className="admin-console__notice">
+          <p>
+            {t("release.waiting", {
+              version: status.waiting,
+              when: status.waitingUntil ? formatDateTime(status.waitingUntil) : "",
+              count: currentDelay,
+            })}
+          </p>
+          <button
+            type="button"
+            className="admin-console__btn"
+            disabled={set.isPending}
+            onClick={() => set.mutate({ version: status.waiting, autoUpgrade: currentMode })}
+          >
+            {t("release.take", { version: status.waiting })}
+          </button>
+        </div>
       ) : null}
       {status.unconfirmed ? (
         <div className="admin-console__notice admin-console__notice--warning">
@@ -168,8 +210,12 @@ export function ReleaseSection() {
           className="admin-console__form"
           onSubmit={(ev) => {
             ev.preventDefault();
-            if (!version) return;
-            set.mutate({ version, autoUpgrade: mode || currentMode });
+            if (!wantVersion) return;
+            set.mutate({
+              version: wantVersion,
+              autoUpgrade: wantMode,
+              ...(delayApplies && delay !== "" ? { delayDays: Number(delay) } : {}),
+            });
           }}
         >
           <label className="admin-console__field">
@@ -177,14 +223,14 @@ export function ReleaseSection() {
             <input
               type="text"
               value={version}
-              placeholder="v0.5.1"
+              placeholder={spec.version || "v0.5.1"}
               pattern="^v[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
               onChange={(ev) => setVersion(ev.target.value)}
             />
           </label>
           <label className="admin-console__field">
             <span className="admin-console__label-text">{t("release.modeLabel")}</span>
-            <select value={mode || currentMode} onChange={(ev) => setMode(ev.target.value)}>
+            <select value={wantMode} onChange={(ev) => setMode(ev.target.value)}>
               {MODES.map((m) => (
                 <option key={m} value={m}>
                   {t(`release.mode_${m}`)}
@@ -192,7 +238,21 @@ export function ReleaseSection() {
               ))}
             </select>
           </label>
-          <button type="submit" className="admin-console__btn" disabled={set.isPending || !version}>
+          {delayApplies ? (
+            <label className="admin-console__field">
+              <span className="admin-console__label-text">{t("release.delayLabel")}</span>
+              <input
+                type="number"
+                min={0}
+                max={RELEASE_MAX_DELAY_DAYS}
+                step={1}
+                value={delay !== "" ? delay : String(currentDelay)}
+                onChange={(ev) => setDelay(ev.target.value)}
+              />
+              <span className="admin-console__hint">{t("release.delayHint")}</span>
+            </label>
+          ) : null}
+          <button type="submit" className="admin-console__btn" disabled={set.isPending || !wantVersion}>
             {t("release.set")}
           </button>
         </form>

@@ -1403,7 +1403,14 @@
     "confirm": "Confirm",
     "confirmAsk": "Confirm that the steps by hand of {{version}} are done on this cluster? The console cannot check that.",
     "confirmedNow": "Confirmed. The cluster takes releases by itself again once the operator has read the claim; this page follows it.",
-    "pendingManual": "{{version}} is out and waits for a person. It needs: {{manual}}."
+    "pendingManual": "{{version}} is out and waits for a person. It needs: {{manual}}.",
+    "delay": "Delay",
+    "delayDays_one": "{{count}} day after a release's date, then the next maintenance window",
+    "delayDays_other": "{{count}} days after a release's date, then the next maintenance window",
+    "waiting_one": "{{version}} is out and inside the cluster's delay of {{count}} day. It is taken in the first maintenance window after {{when}}.",
+    "waiting_other": "{{version}} is out and inside the cluster's delay of {{count}} days. It is taken in the first maintenance window after {{when}}.",
+    "delayLabel": "Delay in days",
+    "delayHint": "0 to 90. How long after a release's date the cluster takes it by itself; 0 takes it in the first maintenance window."
   },
   "clusterRoles": {
     "title": "Cluster roles",
