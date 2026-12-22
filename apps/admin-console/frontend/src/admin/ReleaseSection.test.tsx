@@ -33,6 +33,48 @@ describe("ReleaseSection", () => {
     expect(html).toContain("https://example.org/v0.6.0");
   });
 
+  it("names a release nobody confirmed, what it needs, and offers to confirm it", () => {
+    const html = render({
+      cluster: "demo",
+      spec: { version: "v0.5.8", autoUpgrade: "patch", confirmed: "v0.5.6" },
+      status: {
+        state: "Applied",
+        revision: "v0.5.8",
+        unconfirmed: "v0.5.7",
+        unconfirmedManual: "installer run",
+        unconfirmedNotes: "https://example.org/v0.5.7",
+      },
+      windowOpen: true,
+    });
+    expect(html).toContain("v0.5.7 needed a person");
+    expect(html).toContain("It needs: installer run.");
+    expect(html).toContain("https://example.org/v0.5.7");
+    expect(html).toContain(">Confirm<");
+    expect(html).toContain("The steps by hand are done up to v0.5.6");
+  });
+
+  it("offers no confirmation where nothing waits for one", () => {
+    const html = render({
+      cluster: "demo",
+      spec: { version: "v0.5.8", autoUpgrade: "patch" },
+      status: { state: "Applied", revision: "v0.5.8" },
+      windowOpen: true,
+    });
+    expect(html).not.toContain(">Confirm<");
+    expect(html).not.toContain("Confirmed");
+  });
+
+  it("says what a pending release needs when that is what keeps the mode from taking it", () => {
+    const html = render({
+      cluster: "demo",
+      spec: { version: "v0.5.6", autoUpgrade: "patch" },
+      status: { state: "Applied", revision: "v0.5.6", pending: "v0.5.7", pendingManual: "installer run" },
+      windowOpen: true,
+    });
+    expect(html).toContain("v0.5.7 is out and waits for a person. It needs: installer run.");
+    expect(html).toContain("Take v0.5.7");
+  });
+
   it("says when nothing is declared and offers to set a release", () => {
     const html = render({ cluster: "demo", spec: {}, windowOpen: true });
     expect(html).toContain("declares no release");

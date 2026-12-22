@@ -99,6 +99,27 @@ async def set_release(
     )
 
 
+@router.post("/release/confirm")
+async def confirm_release(
+    body: dict | None = None,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Say that the steps by hand of the release the cluster runs are done
+    ({} or {"version": "vX.Y.Z"}, which confirms only if the cluster runs
+    that release). The cluster administrator's act (`can_configure`): the
+    director writes spec.release.confirmed as one signed commit, and the
+    cluster's autoUpgrade mode takes releases again from there."""
+    return await director.forward(
+        settings,
+        "POST",
+        _cluster_path(settings, "/actions/confirm-release"),
+        bearer_of(credentials),
+        json_body=body or {},
+    )
+
+
 @router.post("/updates/move")
 async def move_outdated(
     body: dict,

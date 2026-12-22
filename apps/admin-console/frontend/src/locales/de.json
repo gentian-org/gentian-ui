@@ -1389,7 +1389,15 @@
     "trackLabel": "Branch",
     "follow": "Branch folgen",
     "committed": "Committed. Der Operator bewegt den Cluster, sobald Argo CD den Claim synchronisiert hat; diese Seite folgt ihm.",
-    "unchanged": "Der Claim sagt das bereits; nichts wurde committed."
+    "unchanged": "Der Claim sagt das bereits; nichts wurde committed.",
+    "confirmed": "Bestätigt",
+    "confirmedUpTo": "Die Schritte von Hand sind bis {{version}} erledigt",
+    "unconfirmed": "{{version}} brauchte eine Person, und niemand hat bestätigt, dass seine Schritte erledigt sind. Bis dahin übernimmt der Cluster kein Release von selbst.",
+    "needs": "Es braucht: {{manual}}.",
+    "confirm": "Bestätigen",
+    "confirmAsk": "Bestätigen, dass die Schritte von Hand von {{version}} auf diesem Cluster erledigt sind? Die Konsole kann das nicht prüfen.",
+    "confirmedNow": "Bestätigt. Der Cluster übernimmt Releases wieder von selbst, sobald der Operator den Claim gelesen hat; diese Seite folgt ihm.",
+    "pendingManual": "{{version}} ist erschienen und wartet auf eine Person. Es braucht: {{manual}}."
   },
   "clusterRoles": {
     "title": "Cluster-Rollen",

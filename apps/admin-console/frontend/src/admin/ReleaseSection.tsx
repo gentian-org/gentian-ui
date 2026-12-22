@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { fetchClusterRelease, setClusterRelease, type ReleaseSpec } from "@/api/cluster";
+import { confirmClusterRelease, fetchClusterRelease, setClusterRelease, type ReleaseSpec } from "@/api/cluster";
 import "./admin.css";
 
 const MODES = ["none", "patch", "minor"] as const;
@@ -12,8 +12,9 @@ export const RELEASE_QUERY_KEY = ["admin", "cluster", "release"] as const;
  * The platform release this cluster runs (gentian-os
  * docs/concepts/versioning.md §2.1): what the Cluster claim declares, what
  * the operator applied and what the release index offers under the
- * cluster's autoUpgrade mode. The one write is the director's set-release
- * action, a signed commit; the operator moves the cluster from there.
+ * cluster's autoUpgrade mode. The writes are the director's set-release
+ * and confirm-release actions, each a signed commit; the operator moves the
+ * cluster from there.
  */
 export function ReleaseSection() {
   const { t } = useTranslation();
@@ -32,6 +33,15 @@ export function ReleaseSection() {
       setOutcome(answer.status === "unchanged" ? t("release.unchanged") : t("release.committed"));
       setVersion("");
       setTrack("");
+      void refresh();
+    },
+    onError: (err: Error) => setOutcome(err.message),
+  });
+
+  const confirm = useMutation({
+    mutationFn: () => confirmClusterRelease(),
+    onSuccess: (answer) => {
+      setOutcome(answer.status === "unchanged" ? t("release.unchanged") : t("release.confirmedNow"));
       void refresh();
     },
     onError: (err: Error) => setOutcome(err.message),
@@ -72,6 +82,12 @@ export function ReleaseSection() {
               ? t("release.followsTrack", { track: spec.track })
               : t("release.undeclared")}
         </dd>
+        {spec.confirmed ? (
+          <>
+            <dt>{t("release.confirmed")}</dt>
+            <dd>{t("release.confirmedUpTo", { version: spec.confirmed })}</dd>
+          </>
+        ) : null}
         <dt>{t("release.applied")}</dt>
         <dd>
           {status.revision ? (
@@ -100,10 +116,35 @@ export function ReleaseSection() {
       {status.available ? (
         <p className="admin-console__meta">{t("release.available", { version: status.available, mode: currentMode })}</p>
       ) : null}
+      {status.unconfirmed ? (
+        <div className="admin-console__notice admin-console__notice--warning">
+          <p>
+            {t("release.unconfirmed", { version: status.unconfirmed })}{" "}
+            {status.unconfirmedManual ? t("release.needs", { manual: status.unconfirmedManual }) : null}{" "}
+            {status.unconfirmedNotes ? (
+              <a href={status.unconfirmedNotes} target="_blank" rel="noreferrer">
+                {t("release.notes")}
+              </a>
+            ) : null}
+          </p>
+          <button
+            type="button"
+            className="admin-console__btn admin-console__btn--primary"
+            disabled={confirm.isPending}
+            onClick={() => {
+              if (globalThis.confirm(t("release.confirmAsk", { version: status.unconfirmed }))) confirm.mutate();
+            }}
+          >
+            {t("release.confirm")}
+          </button>
+        </div>
+      ) : null}
       {status.pending ? (
         <div className="admin-console__notice">
           <p>
-            {t("release.pending", { version: status.pending })}{" "}
+            {status.pendingManual
+              ? t("release.pendingManual", { version: status.pending, manual: status.pendingManual })
+              : t("release.pending", { version: status.pending })}{" "}
             {status.pendingNotes ? (
               <a href={status.pendingNotes} target="_blank" rel="noreferrer">
                 {t("release.notes")}
