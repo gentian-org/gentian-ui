@@ -86,7 +86,9 @@ async def set_release(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     """Move the cluster to a release ({"version": "vX.Y.Z", "autoUpgrade":
-    "none|patch|minor"}) or onto a branch ({"track": "<branch>"}). The cluster
+    "none|patch|minor", "delayDays": N}) or onto a branch ({"track":
+    "<branch>"}). A body without delayDays keeps the delay the claim has;
+    the director does that, and refuses a delay outside 0 to 90. The cluster
     administrator's act (`can_configure`): the director writes spec.release
     and the catalog source as one signed commit, and the operator moves the
     cluster from there."""

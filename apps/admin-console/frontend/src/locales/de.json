@@ -1403,7 +1403,14 @@
     "confirm": "Bestätigen",
     "confirmAsk": "Bestätigen, dass die Schritte von Hand von {{version}} auf diesem Cluster erledigt sind? Die Konsole kann das nicht prüfen.",
     "confirmedNow": "Bestätigt. Der Cluster übernimmt Releases wieder von selbst, sobald der Operator den Claim gelesen hat; diese Seite folgt ihm.",
-    "pendingManual": "{{version}} ist erschienen und wartet auf eine Person. Es braucht: {{manual}}."
+    "pendingManual": "{{version}} ist erschienen und wartet auf eine Person. Es braucht: {{manual}}.",
+    "delay": "Verzögerung",
+    "delayDays_one": "{{count}} Tag nach dem Datum eines Releases, dann das nächste Wartungsfenster",
+    "delayDays_other": "{{count}} Tage nach dem Datum eines Releases, dann das nächste Wartungsfenster",
+    "waiting_one": "{{version}} ist erschienen und liegt in der Verzögerung des Clusters von {{count}} Tag. Es wird im ersten Wartungsfenster nach {{when}} übernommen.",
+    "waiting_other": "{{version}} ist erschienen und liegt in der Verzögerung des Clusters von {{count}} Tagen. Es wird im ersten Wartungsfenster nach {{when}} übernommen.",
+    "delayLabel": "Verzögerung in Tagen",
+    "delayHint": "0 bis 90. Wie lange nach dem Datum eines Releases der Cluster es von selbst übernimmt; 0 übernimmt es im ersten Wartungsfenster."
   },
   "clusterRoles": {
     "title": "Cluster-Rollen",
