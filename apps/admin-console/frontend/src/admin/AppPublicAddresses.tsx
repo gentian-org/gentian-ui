@@ -47,6 +47,12 @@ export const redirectsOf = (text: string) => [
   ),
 ];
 
+/**
+ * A way of a bridge to the outside: no address and no paths. What is
+ * approved is who may call the bridge, which the director says in `access`.
+ */
+const isBridgeWay = (entry: ExposureEntry) => entry.kind === "bridgeWay";
+
 /** An entry as the command names it: `<app instance>/<entry>`. */
 const nameOf = (entry: ExposureEntry) => `${entry.install}/${entry.exposureName}`;
 
@@ -58,9 +64,10 @@ const nameOf = (entry: ExposureEntry) => `${entry.install}/${entry.exposureName}
  * dialog shows that address and an entry without one would be published
  * nowhere. An entry the director can name and not describe -- a component the
  * platform itself ships -- is left to the command, in both directions: what
- * a withdrawal would take down cannot be shown here.
+ * a withdrawal would take down cannot be shown here. A way of a bridge to the
+ * outside has no address by its nature and is offered like any other.
  */
-function offeredFor(entry: ExposureEntry): {
+export function offeredFor(entry: ExposureEntry): {
   approve: "approve" | "review" | null;
   withdraw: boolean;
   why: "nowhere" | "notShown" | null;
@@ -68,9 +75,10 @@ function offeredFor(entry: ExposureEntry): {
   if (entry.state === "unmatched") return { approve: null, withdraw: true, why: null };
   const known = ["requested", "approved", "reviewDue", "expired"].includes(entry.state);
   if (!known) return { approve: null, withdraw: false, why: null };
-  if (!entry.authMode) return { approve: null, withdraw: false, why: "notShown" };
+  const way = isBridgeWay(entry);
+  if (!entry.authMode && !way) return { approve: null, withdraw: false, why: "notShown" };
   const withdraw = entry.state === "approved" || entry.state === "reviewDue";
-  if (!entry.host) return { approve: null, withdraw, why: "nowhere" };
+  if (!entry.host && !way) return { approve: null, withdraw, why: "nowhere" };
   const approve = entry.state === "requested" || entry.state === "expired" ? "approve" : "review";
   return { approve, withdraw, why: null };
 }
@@ -199,7 +207,9 @@ export function PublicAddressList({
     const question =
       entry.state === "unmatched"
         ? t("apps.publicWithdrawConfirmUnmatched", values)
-        : !isPublic(entry)
+        : isBridgeWay(entry)
+          ? t("apps.publicWithdrawConfirmBridgeWay", values)
+          : !isPublic(entry)
           ? t("apps.publicWithdrawConfirmSignIn", values)
           : entry.host
           ? t("apps.publicWithdrawConfirm", values)
@@ -428,6 +438,7 @@ function ApproveDialog({
   const paths = entry.paths ?? [];
   const denied = entry.denyPaths ?? [];
   const tokenEntry = entry.kind === "tokenEntry";
+  const way = isBridgeWay(entry);
   const declared = entry.clientRedirectURIs ?? [];
   const values = { entry: entry.exposureName, app: entry.install, tenant, name };
   const confirmed = typed.trim() === name && (!main || (rule !== "" && acknowledged));
@@ -477,7 +488,13 @@ function ApproveDialog({
           )}
         </h3>
         <p className="admin-console__lead">
-          {!publicAddress ? (
+          {way ? (
+            review ? (
+              <Trans i18nKey="apps.publicReviewIntroBridgeWay" values={values} components={mono} />
+            ) : (
+              <Trans i18nKey="apps.publicApproveIntroBridgeWay" values={values} components={mono} />
+            )
+          ) : !publicAddress ? (
             review ? (
               <Trans i18nKey="apps.publicReviewIntroSignIn" values={values} components={mono} />
             ) : (
@@ -504,23 +521,27 @@ function ApproveDialog({
               <div className="admin-console__edit-row-value">{entry.kindLabel}</div>
             </div>
           ) : null}
-          <div className="admin-console__edit-row">
-            <div className="admin-console__edit-row-label">{t("apps.publicAddress")}</div>
-            <div className="admin-console__edit-row-value">
-              <span className="admin-console__mono">{`https://${entry.host ?? ""}`}</span>
-            </div>
-          </div>
-          <div className="admin-console__edit-row">
-            <div className="admin-console__edit-row-label">{t("apps.publicPaths")}</div>
-            <div className="admin-console__edit-row-value">
-              <span className="admin-console__mono">{paths.join("  ")}</span>
-              {publicAddress ? (
-                <div className="admin-console__hint">
-                  {paths.includes("/") ? t("apps.publicWholeAddress") : t("apps.publicOnlyThese")}
+          {way ? null : (
+            <>
+              <div className="admin-console__edit-row">
+                <div className="admin-console__edit-row-label">{t("apps.publicAddress")}</div>
+                <div className="admin-console__edit-row-value">
+                  <span className="admin-console__mono">{`https://${entry.host ?? ""}`}</span>
                 </div>
-              ) : null}
-            </div>
-          </div>
+              </div>
+              <div className="admin-console__edit-row">
+                <div className="admin-console__edit-row-label">{t("apps.publicPaths")}</div>
+                <div className="admin-console__edit-row-value">
+                  <span className="admin-console__mono">{paths.join("  ")}</span>
+                  {publicAddress ? (
+                    <div className="admin-console__hint">
+                      {paths.includes("/") ? t("apps.publicWholeAddress") : t("apps.publicOnlyThese")}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            </>
+          )}
           {publicAddress && denied.length > 0 ? (
             <div className="admin-console__edit-row">
               <div className="admin-console__edit-row-label">{t("apps.publicRefused")}</div>
@@ -744,6 +765,7 @@ function PathsCell({ entry }: { entry: ExposureEntry }) {
   const { t } = useTranslation();
   const paths = entry.paths ?? [];
   const denied = entry.denyPaths ?? [];
+  if (isBridgeWay(entry)) return <span>{t("apps.publicNone")}</span>;
   if (paths.length === 0) return <span>{t("apps.publicNotKnown")}</span>;
   const whole = paths.includes("/");
   const publicAddress = isPublic(entry);
@@ -769,6 +791,7 @@ function PathsCell({ entry }: { entry: ExposureEntry }) {
  * behind sign-in the session is required whatever the entry keeps.
  */
 function signInOf(t: TFunction, entry: ExposureEntry) {
+  if (isBridgeWay(entry)) return t("apps.publicBridgeWayCallers");
   if (!entry.authMode) return t("apps.publicNotKnown");
   if (!isPublic(entry)) return t("apps.publicSignInRequired");
   if (entry.anyoneWithoutSignIn) return t("apps.publicAnyone");

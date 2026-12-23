@@ -182,6 +182,7 @@ class ExposureApproval(BaseModel):
             "publicAppSession",
             "signInAppAuthorization",
             "tokenEntry",
+            "bridgeWay",
         ]
         | None
     ) = None
