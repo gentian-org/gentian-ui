@@ -35,12 +35,16 @@ type PrefsState = {
     // administrator handing out a settings template hands out the language
     // with it. Absent means follow the browser.
     language?: string;
+    // The companions this person hid, by app id (lib/companion.js).
+    hiddenCompanionIds?: string[];
   };
   // The tenant's own language, as the server reported it. Not a preference:
   // it is what this person gets until they choose, so it lives beside
   // customPrefs rather than in it.
   tenantLanguage?: string;
   isLoading: boolean;
+  /** The preferences were read, so what they do not say was not chosen. */
+  isLoaded: boolean;
   loadPrefs: () => Promise<void>;
   updateCustomPrefs: (updater: (prev: PrefsState["customPrefs"]) => PrefsState["customPrefs"]) => Promise<void>;
 };
@@ -48,6 +52,7 @@ type PrefsState = {
 export const usePrefsStore = create<PrefsState>((set, get) => ({
   customPrefs: {},
   isLoading: false,
+  isLoaded: false,
   loadPrefs: async () => {
     set({ isLoading: true });
     try {
@@ -58,7 +63,7 @@ export const usePrefsStore = create<PrefsState>((set, get) => ({
         staleTime: PREFS_FRESH_MS,
       });
       const custom = prefs.customPrefs || {};
-      set({ customPrefs: custom, tenantLanguage: prefs.tenantLanguage ?? undefined });
+      set({ customPrefs: custom, tenantLanguage: prefs.tenantLanguage ?? undefined, isLoaded: true });
       // The language, in the order that makes each source mean what it says:
       //
       //   1. this person's own choice, in their preferences — which is also

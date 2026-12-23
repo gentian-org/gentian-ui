@@ -15,6 +15,9 @@
     "openInNewTab": "Open in new tab",
     "close": "Close"
   },
+  "companion": {
+    "hide": "Hide {{app}}"
+  },
   "tile": {
     "customize": "Customize App Tile",
     "addLink": "Add Link Shortcut",

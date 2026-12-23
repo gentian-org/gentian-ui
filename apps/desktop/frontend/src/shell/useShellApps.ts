@@ -29,6 +29,7 @@ function kernelConsoleApps(data: ClusterTilesResponse | undefined, language: str
     // through it.
     authMode: null,
     preopen: tile.preopen ?? false,
+    companion: tile.companion ?? false,
     builtin: false,
   }));
 }

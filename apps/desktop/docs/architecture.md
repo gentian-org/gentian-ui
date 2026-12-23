@@ -42,6 +42,7 @@ of its kind is ignored in silence, with no answer and no dialog.
 | Message | Asks for | Rules and answer |
 |---------|----------|------------------|
 | `gentian:open-app` | Another of the person's apps in a window of its own | `frontend/src/lib/openApp.js` |
+| `gentian:companion-size` | The room the companion's frame needs | below, and `frontend/src/lib/companion.js` |
 | `gentian:add-shortcut` | A shortcut tile to one of the asking app's own pages | below, and `frontend/src/lib/addShortcut.js` |
 
 ### `gentian:add-shortcut`
@@ -105,6 +106,24 @@ The stored tile is an ordinary link tile (`addLinkTile` in
 `frontend/src/stores/prefs.ts`, which the hand-made link tile uses too): it
 opens the address in a desktop window, and the person moves, edits and deletes
 it like any other.
+
+### The companion
+
+A tile marked `companion` (gentian-os sets it for platform apps only, from
+`gentianos.io/portal-companion`) is drawn as one small floating frame at the
+bottom right of `/desktop`, above the windows: `frontend/src/shell/Companion.tsx`.
+
+- Its page has a transparent background and sets no `color-scheme`: a browser
+  gives a frame whose scheme differs from its page a solid background.
+- Nothing is drawn until the page has sent
+  `{ type: "gentian:companion-size", width, height }`. The desktop takes it from
+  the companion's own frame and origin only, and holds it to 420 by 640 pixels
+  and to the screen. The page sends it again whenever its size changes.
+- The frame may play sound. It is sent nothing about the person or their apps;
+  it opens another app with `gentian:open-app` like any window.
+- The person hides it with the desktop's own button, which is kept in their
+  preferences (`hiddenCompanionIds`); opening its tile brings it back.
+- `/mobile` draws no companion and leaves its tile out.
 
 ## Milestones
 

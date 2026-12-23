@@ -15,6 +15,9 @@
     "openInNewTab": "In neuem Tab öffnen",
     "close": "Schließen"
   },
+  "companion": {
+    "hide": "{{app}} ausblenden"
+  },
   "tile": {
     "customize": "App-Kachel anpassen",
     "addLink": "Link-Verknüpfung hinzufügen",

@@ -15,7 +15,9 @@ type MobileOverlay = "account" | "settings" | null;
 
 export function MobilePage() {
   const { t } = useTranslation();
-  const { me, apps, loadFailed, reload } = useShellApps();
+  const { me, apps: allApps, loadFailed, reload } = useShellApps();
+  // A companion floats beside the windows, and a phone has none.
+  const apps = allApps.filter((app) => !app.companion);
   const backgroundUrl = useShellBackgroundUrl();
 
   const activeAppId = useAppsStore((s) => s.activeAppId);

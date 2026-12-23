@@ -82,6 +82,8 @@ export type ShellApp = {
   authMode?: string | null;
   /** The app asks to be opened hidden at desktop mount; see gentianos.io/portal-preopen. */
   preopen?: boolean;
+  /** Drawn as a small floating figure and not in a window; see lib/companion.js. */
+  companion?: boolean;
   builtin?: boolean;
 };
 
@@ -100,6 +102,8 @@ export type ClusterTile = {
   icon: string;
   /** The app's profile asks to be opened hidden at desktop mount (gentianos.io/portal-preopen). */
   preopen?: boolean;
+  /** The app is the desktop's companion (gentianos.io/portal-companion, platform apps only). */
+  companion?: boolean;
 };
 
 export type ClusterTilesResponse = {

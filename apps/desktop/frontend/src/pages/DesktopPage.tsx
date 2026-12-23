@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { AppMenu } from "@/shell/AppMenu";
 import { Background } from "@/shell/Background";
+import { Companion } from "@/shell/Companion";
 import { useShellApps } from "@/shell/useShellApps";
 import { useShellBackgroundUrl } from "@/shell/useShellBackground";
 import { useAppsStore } from "@/stores/apps";
@@ -11,6 +12,7 @@ import { WindowManager } from "@/windows/WindowManager";
 import { DesktopShortcuts } from "@/shell/DesktopShortcuts";
 import { ShortcutRequests } from "@/shell/ShortcutRequests";
 import { OPENED, openAppRequest } from "@/lib/openApp";
+import { companionToDraw } from "@/lib/companion";
 import { arriveFromAddress } from "@/account/arrival";
 
 const GRID_X = 100;
@@ -39,6 +41,17 @@ export function DesktopPage() {
   const loadPrefs = usePrefsStore((s) => s.loadPrefs);
   const customPrefs = usePrefsStore((s) => s.customPrefs);
   const updateCustomPrefs = usePrefsStore((s) => s.updateCustomPrefs);
+  const prefsLoaded = usePrefsStore((s) => s.isLoaded);
+  // Not from the list this tab kept, like an app opened in the background, and
+  // not before it is known whether the person hid it.
+  const companion = isKept || !prefsLoaded ? null : companionToDraw(apps, customPrefs.hiddenCompanionIds);
+
+  function setCompanionHidden(id: string, hidden: boolean) {
+    void updateCustomPrefs((prev) => {
+      const others = (prev.hiddenCompanionIds || []).filter((other) => other !== id);
+      return { ...prev, hiddenCompanionIds: hidden ? [...others, id] : others };
+    });
+  }
 
   useEffect(() => {
     void loadPrefs();
@@ -96,7 +109,8 @@ export function DesktopPage() {
   useEffect(() => {
     function onMessage(event: MessageEvent) {
       const request = openAppRequest(event, apps);
-      if (!request) return;
+      // A companion has no window to be opened in.
+      if (!request || request.app.companion) return;
       setActiveAppId(request.app.id);
       openWindow({ id: crypto.randomUUID(), appId: request.app.id, title: request.app.title, url: request.url });
       // Told, so the page does not open a browser tab as well.
@@ -124,6 +138,11 @@ export function DesktopPage() {
     app: (typeof apps)[number],
     options?: { forceLogin?: boolean; forceNewWindow?: boolean },
   ) {
+    // A companion's tile brings it back; it has no window.
+    if (app.companion) {
+      setCompanionHidden(app.id, false);
+      return;
+    }
     // Check if there is already an open window for this app, unless Ctrl+Click forces new tab
     if (!options?.forceNewWindow) {
       const existingWindow = windows.find((w) => w.appId === app.id);
@@ -312,6 +331,9 @@ export function DesktopPage() {
 
 
       <WindowManager />
+      {companion && (
+        <Companion key={companion.id} app={companion} onHide={() => setCompanionHidden(companion.id, true)} />
+      )}
       <ShortcutRequests apps={apps} />
       <AppMenu
         apps={apps}
