@@ -19,11 +19,12 @@ const ASK_AGAIN_MS = 10 * 1000;
 /**
  * Hand a tenant's administrator account to its holder.
  *
- * The account has no password. The director issues a single-use, expiring
- * link that sets one -- and a second factor unless the tenant opts out --
- * mailed to the recovery address when one is given, otherwise shown here,
- * once. Nobody but its holder ever knows the password; issuing a link again
- * is how a locked-out administrator gets back in.
+ * The registrar issues a single-use, expiring link that sets the password --
+ * and a second factor unless the tenant opts out -- mailed to the recovery
+ * address when one is given, otherwise shown here, once, and mailed nowhere:
+ * not to the address the account already has either. Nobody but its holder
+ * ever knows the password; issuing a link again is how a locked-out
+ * administrator gets back in.
  *
  * A tenant is a commit before it is a tenant on the cluster. Until the
  * cluster has it, with its realm and its administrator account, the registrar
@@ -74,7 +75,6 @@ export function AdminActivationPanel({
   // has answered, nothing says the cluster has it.
   const [waiting, setWaiting] = useState(auto);
   const [gaveUp, setGaveUp] = useState(false);
-  const [copied, setCopied] = useState(false);
   const started = useRef(0);
   const timer = useRef<number | undefined>(undefined);
   // What the registrar says became of the invitation it holds. Pending until
@@ -170,7 +170,6 @@ export function AdminActivationPanel({
   // nothing to ask for here. Afterwards the activation by hand is offered.
   const held = invitation?.state === "pending" || invitation?.state === "sent";
   const reason = invitation?.reason ?? "";
-  const expires = activation?.expiresAt ? formatDateTime(activation.expiresAt * 1000) : "";
 
   return (
     <div className="admin-console__editor">
@@ -282,10 +281,35 @@ export function AdminActivationPanel({
         </>
       )}
 
-      {activation?.mailed && (
+      {activation && (
+        <ActivationResult activation={activation} username={result?.username} onClose={onClose} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * What became of an activation: mailed, or the link to hand over -- shown
+ * whenever it was not mailed, with why when mailing it failed.
+ */
+export function ActivationResult({
+  activation,
+  username,
+  onClose,
+}: {
+  activation: NonNullable<AdminActivation["activation"]>;
+  username?: string;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  const expires = activation.expiresAt ? formatDateTime(activation.expiresAt * 1000) : "";
+  return (
+    <>
+      {activation.mailed && (
         <>
           <p className="admin-console__success">
-            {t("tenants.activationMailed", { user: result?.username, email: activation.email })}
+            {t("tenants.activationMailed", { user: username, email: activation.email })}
           </p>
           <div className="admin-console__editor-footer">
             <span />
@@ -296,14 +320,14 @@ export function AdminActivationPanel({
         </>
       )}
 
-      {activation && !activation.mailed && activation.mailError && (
+      {!activation.mailed && activation.mailError && (
         <p className="admin-console__hint">
           {t("tenants.activationNotMailed", { email: activation.email ?? "", reason: activation.mailError })}
         </p>
       )}
-      {activation && !activation.mailed && activation.link && (
+      {!activation.mailed && activation.link && (
         <>
-          <p className="admin-console__card-desc">{t("tenants.activationLinkLead", { user: result?.username })}</p>
+          <p className="admin-console__card-desc">{t("tenants.activationLinkLead", { user: username })}</p>
           <div className="admin-console__email-input-wrapper">
             <input
               readOnly
@@ -332,6 +356,6 @@ export function AdminActivationPanel({
           </div>
         </>
       )}
-    </div>
+    </>
   );
 }
