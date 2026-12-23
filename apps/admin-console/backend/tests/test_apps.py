@@ -289,6 +289,7 @@ def test_the_main_address_travels_only_as_the_person_sent_it(monkeypatch):
         "publicAppSession",
         "signInAppAuthorization",
         "tokenEntry",
+        "bridgeWay",
     ],
 )
 def test_the_kind_the_dialog_showed_travels_with_the_approval(monkeypatch, kind):

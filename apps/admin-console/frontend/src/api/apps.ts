@@ -199,8 +199,9 @@ export type ExposureEntry = {
   state: string;
   /**
    * What approving the entry allows: `public`, `publicAppCredential`,
-   * `publicAppSignIn`, `publicAppSession`, `signInAppAuthorization` or
-   * `tokenEntry`. Absent from
+   * `publicAppSignIn`, `publicAppSession`, `signInAppAuthorization`,
+   * `tokenEntry` or `bridgeWay` (a way of a bridge to the outside, which
+   * has no address and no paths). Absent from
    * a director older than kinds, where every entry is a public address. Sent back with an
    * approval, so the director refuses it if the entry has come to declare
    * another kind.
