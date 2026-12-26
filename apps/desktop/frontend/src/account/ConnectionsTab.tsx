@@ -11,7 +11,8 @@ type ConnectionsTabProps = {
 /**
  * A person's own sign-ins at services outside the workspace: those the
  * agents they run call on their behalf, and those whose data the workspace
- * copies into the person's files, calendars and contacts. Connect takes them
+ * copies into the person's files, calendars and contacts -- one way, or kept
+ * in step both ways where the workspace writes changes back. Connect takes them
  * to the service's own sign-in and back here; what the service hands back
  * stays with the platform, never with an agent.
  */
@@ -89,14 +90,24 @@ export function ConnectionsTab({ arrival }: ConnectionsTabProps) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {rows.map((row) => {
+              // The kinds that only arrive here, and those also written back to the service.
+              const both = (row.keeps ?? []).filter((name) => (row.both ?? []).includes(name));
+              const copied = (row.keeps ?? []).filter((name) => !both.includes(name));
+              return (
               <tr key={row.name}>
                 <td>
                   <strong>{row.service}</strong>
                   <div className="shell-panel__hint">{row.name}</div>
-                  {row.keeps && row.keeps.length > 0 && (
+                  {copied.length > 0 && (
                     <div className="shell-panel__hint">
-                      {t("account.connectionsKeeps", { kinds: row.keeps.map(kind).join(", ") })}
+                      {t("account.connectionsKeeps", { kinds: copied.map(kind).join(", ") })}
+                    </div>
+                  )}
+                  {both.length > 0 && (
+                    <div className="shell-panel__hint">
+                      {t("account.connectionsBoth", { kinds: both.map(kind).join(", ") })}{" "}
+                      {t("account.connectionsBothHint")}
                     </div>
                   )}
                 </td>
@@ -114,15 +125,17 @@ export function ConnectionsTab({ arrival }: ConnectionsTabProps) {
                         className={round.ok ? "shell-panel__hint" : "shell-panel__error"}
                       >
                         {round.ok
-                          ? t("account.connectionsRoundOk", {
+                          ? t(both.includes(round.name) ? "account.connectionsRoundBothOk" : "account.connectionsRoundOk", {
                               kind: kind(round.name),
                               count: round.items,
                               when: when(round.at),
                             })
-                          : t("account.connectionsRoundFailed", {
-                              kind: kind(round.name),
-                              when: when(round.at),
-                            })}
+                          : t(
+                              both.includes(round.name)
+                                ? "account.connectionsRoundBothFailed"
+                                : "account.connectionsRoundFailed",
+                              { kind: kind(round.name), when: when(round.at) },
+                            )}
                         {round.detail ? ` ${round.detail}` : ""}
                       </div>
                     ))}
@@ -171,7 +184,8 @@ export function ConnectionsTab({ arrival }: ConnectionsTabProps) {
                   )}
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       )}

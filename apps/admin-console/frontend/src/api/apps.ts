@@ -188,6 +188,22 @@ export type ExposureApproval = {
 };
 
 /**
+ * How a way of a home bridge keeps a person's data in step: `oneWay` copies
+ * the outside service into the home, `twoWay` also writes what changes in the
+ * home back to the service.
+ */
+export type SyncDirection = "oneWay" | "twoWay";
+
+/** One direction a way of a home bridge offers, as the director describes it. */
+export type ExposureDirection = {
+  name: SyncDirection;
+  /** What the bridge asks the outside service for in this direction. */
+  scopes: string[];
+  /** What this direction grants and implies, in the director's own sentences. */
+  access: string;
+};
+
+/**
  * One entry an app declares for the internet, as the director reads it from
  * the app's profile, with what approving it publishes and whether it was.
  */
@@ -244,6 +260,16 @@ export type ExposureEntry = {
    * does not cover it any more: the director's words.
    */
   note?: string;
+  /**
+   * On a way of a home bridge: the direction it is approved for. Absent
+   * means one way, or an entry that is no such way.
+   */
+  direction?: SyncDirection;
+  /**
+   * What the way offers, on a way of a home bridge and on nothing else. Only
+   * `oneWay` where the bridge cannot write back.
+   */
+  directions?: ExposureDirection[];
   approval?: ExposureApproval;
 };
 
@@ -368,6 +394,11 @@ export type ExposureApprovalRequest = {
    * They replace the ones approved before; absent approves none.
    */
   clientRedirectURIs?: string[];
+  /**
+   * On a way of a home bridge: the direction this approval carries. It
+   * replaces the one approved before; absent approves one way.
+   */
+  direction?: SyncDirection;
 };
 
 const entryPath = (install: string, name: string) =>
