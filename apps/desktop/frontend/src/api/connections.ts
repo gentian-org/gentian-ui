@@ -2,11 +2,29 @@ import { getAccessToken } from "@/auth/oidc";
 
 const API_BASE = "/api/v1/account/connections";
 
+/** How the last round of one kind of data went, for a connection that copies data here. */
+export type ConnectionRound = {
+  /** The kind: files, calendars, contacts. */
+  name: string;
+  /** When the round ended, in seconds since the epoch. */
+  at: number;
+  ok: boolean;
+  /** One sentence where there is something to say. */
+  detail?: string;
+  /** How many items are kept in step. */
+  items: number;
+};
+
 /** A service outside the workspace the person can sign in to. */
 export type Connection = {
   name: string;
   service: string;
   connected: boolean;
+  /** The kinds of data the connection copies into the workspace; absent for one the agents call. */
+  keeps?: string[];
+  /** True when a kind was switched on after the person connected: they have to connect again. */
+  reconnect?: boolean;
+  rounds?: ConnectionRound[];
 };
 
 export type Connections = {
