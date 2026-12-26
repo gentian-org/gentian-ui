@@ -201,6 +201,11 @@ class ExposureApproval(BaseModel):
     # and refuses them on any other kind of entry; here only their number is
     # held, to what the director takes.
     clientRedirectURIs: list[StrictStr] | None = Field(default=None, max_length=8)
+    # On a way of a home bridge: whether the outside service is only copied
+    # into the home, or changes in the home are written back to it as well.
+    # The director decides which of the two the way offers and refuses the
+    # field on any other kind of entry; an approval without it is one way.
+    direction: Literal["oneWay", "twoWay"] | None = None
 
 
 @router.put("/exposures/{install}/{name}")

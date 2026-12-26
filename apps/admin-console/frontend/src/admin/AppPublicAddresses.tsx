@@ -11,7 +11,9 @@ import {
   withdrawExposure,
   type AppWriteResult,
   type ExposureApprovalRequest,
+  type ExposureDirection,
   type ExposureEntry,
+  type SyncDirection,
 } from "@/api/apps";
 import { ApiError } from "@/api/client";
 import "./admin.css";
@@ -53,6 +55,33 @@ export const redirectsOf = (text: string) => [
  */
 const isBridgeWay = (entry: ExposureEntry) => entry.kind === "bridgeWay";
 
+/**
+ * A way of a home bridge: a bridge way that copies a person's own data
+ * between an outside service and their home. The director names the
+ * directions such a way offers, and names none for any other entry.
+ */
+const isHomeWay = (entry: ExposureEntry) => isBridgeWay(entry) && (entry.directions ?? []).length > 0;
+
+/**
+ * The direction an approval of a home way starts from: the one it is approved
+ * for, or one way. A direction the way no longer offers gives way to the
+ * first it does.
+ */
+export function startingDirection(entry: ExposureEntry): SyncDirection {
+  const offered = entry.directions ?? [];
+  const current = entry.direction ?? "oneWay";
+  if (offered.length === 0 || offered.some((direction) => direction.name === current)) return current;
+  return offered[0].name;
+}
+
+/** A direction in a few words; one this screen does not know stays as the director named it. */
+const directionLabel = (t: TFunction, direction: string, form: "choice" | "state") =>
+  direction === "oneWay"
+    ? t(form === "choice" ? "apps.publicDirectionOneWay" : "apps.publicDirectionStateOneWay")
+    : direction === "twoWay"
+      ? t(form === "choice" ? "apps.publicDirectionTwoWay" : "apps.publicDirectionStateTwoWay")
+      : direction;
+
 /** An entry as the command names it: `<app instance>/<entry>`. */
 const nameOf = (entry: ExposureEntry) => `${entry.install}/${entry.exposureName}`;
 
@@ -84,7 +113,13 @@ export function offeredFor(entry: ExposureEntry): {
 }
 
 /** What the director answered to the last approval or withdrawal here. */
-type Done = { kind: "approved" | "reviewed" | "withdrawn"; name: string; result: AppWriteResult; publicAddress: boolean };
+type Done = {
+  kind: "approved" | "reviewed" | "withdrawn";
+  name: string;
+  result: AppWriteResult;
+  publicAddress: boolean;
+  homeWay: boolean;
+};
 
 /**
  * Public addresses and requests: what this app, and the add-ons switched on
@@ -182,7 +217,13 @@ export function PublicAddressList({
       approveExposure(entry.install, entry.exposureName, body),
     onSuccess: (result, { entry }) => {
       const reviewed = entry.state === "approved" || entry.state === "reviewDue";
-      setDone({ kind: reviewed ? "reviewed" : "approved", name: nameOf(entry), result, publicAddress: isPublic(entry) });
+      setDone({
+        kind: reviewed ? "reviewed" : "approved",
+        name: nameOf(entry),
+        result,
+        publicAddress: isPublic(entry),
+        homeWay: isHomeWay(entry),
+      });
       setAsking(null);
       void refresh();
     },
@@ -190,7 +231,13 @@ export function PublicAddressList({
   const withdraw = useMutation({
     mutationFn: (entry: ExposureEntry) => withdrawExposure(entry.install, entry.exposureName),
     onSuccess: (result, entry) => {
-      setDone({ kind: "withdrawn", name: nameOf(entry), result, publicAddress: isPublic(entry) });
+      setDone({
+        kind: "withdrawn",
+        name: nameOf(entry),
+        result,
+        publicAddress: isPublic(entry),
+        homeWay: isHomeWay(entry),
+      });
       void refresh();
     },
     onError: (err, entry) => setFailed({ name: nameOf(entry), message: refusalOf(err) }),
@@ -207,7 +254,9 @@ export function PublicAddressList({
     const question =
       entry.state === "unmatched"
         ? t("apps.publicWithdrawConfirmUnmatched", values)
-        : isBridgeWay(entry)
+        : isHomeWay(entry)
+          ? t("apps.publicWithdrawConfirmHomeWay", values)
+          : isBridgeWay(entry)
           ? t("apps.publicWithdrawConfirmBridgeWay", values)
           : !isPublic(entry)
           ? t("apps.publicWithdrawConfirmSignIn", values)
@@ -299,7 +348,7 @@ export function PublicAddressList({
 
 /** What the director answered, said once. With a commit, git has the change and the cluster does not yet. */
 function DoneNotice({ done }: { done: Done }) {
-  const { kind, name, result, publicAddress } = done;
+  const { kind, name, result, publicAddress, homeWay } = done;
   const values = { name, commit: (result.commit ?? "").slice(0, 8), status: result.status };
   if (!result.commit) {
     return (
@@ -314,7 +363,15 @@ function DoneNotice({ done }: { done: Done }) {
   }
   return (
     <p className="admin-console__success" role="status">
-      {kind === "approved" ? (
+      {homeWay ? (
+        kind === "approved" ? (
+          <Trans i18nKey="apps.publicOutcomeApprovedHomeWay" values={values} components={mono} />
+        ) : kind === "reviewed" ? (
+          <Trans i18nKey="apps.publicOutcomeReviewedHomeWay" values={values} components={mono} />
+        ) : (
+          <Trans i18nKey="apps.publicOutcomeWithdrawnHomeWay" values={values} components={mono} />
+        )
+      ) : kind === "approved" ? (
         publicAddress ? (
           <Trans i18nKey="apps.publicOutcomeApproved" values={values} components={mono} />
         ) : (
@@ -397,9 +454,16 @@ function ActionsCell({
  * box sends the acknowledgment; typing the entry does not. Without a rule
  * from the director there is nothing to acknowledge, and nothing is sent.
  *
+ * A way of a home bridge that offers more than one direction also asks which
+ * one is approved, starting from the one it has. Under the choice stand the
+ * director's sentences for the chosen direction and what the bridge asks the
+ * outside service for, and a warning while two way is chosen. An approval
+ * replaces its terms, so the direction travels with every approval and
+ * review of such a way: a review is how an approved way changes direction.
+ *
  * A refusal is shown here, in the director's words, and the dialog stays.
  */
-function ApproveDialog({
+export function ApproveDialog({
   entry,
   tenant,
   pending,
@@ -422,6 +486,8 @@ function ApproveDialog({
   const [acknowledged, setAcknowledged] = useState(false);
   // A review keeps the addresses approved before unless the person removes one.
   const [redirects, setRedirects] = useState((entry.approval?.clientRedirectURIs ?? []).join("\n"));
+  // A review keeps the direction approved before unless the person chooses another.
+  const [direction, setDirection] = useState<SyncDirection>(() => startingDirection(entry));
 
   useEffect(() => {
     const dialog = ref.current;
@@ -439,6 +505,9 @@ function ApproveDialog({
   const denied = entry.denyPaths ?? [];
   const tokenEntry = entry.kind === "tokenEntry";
   const way = isBridgeWay(entry);
+  const homeWay = isHomeWay(entry);
+  const directions: ExposureDirection[] = entry.directions ?? [];
+  const chosen = directions.find((offered) => offered.name === direction);
   const declared = entry.clientRedirectURIs ?? [];
   const values = { entry: entry.exposureName, app: entry.install, tenant, name };
   const confirmed = typed.trim() === name && (!main || (rule !== "" && acknowledged));
@@ -456,6 +525,8 @@ function ApproveDialog({
       const added = redirectsOf(redirects);
       if (added.length > 0) body.clientRedirectURIs = added;
     }
+    // Always said for a home way: an approval without it is one way.
+    if (homeWay) body.direction = direction;
     if (main) {
       body.apex = true;
       body.acknowledgeMainAddressRule = acknowledged;
@@ -488,7 +559,13 @@ function ApproveDialog({
           )}
         </h3>
         <p className="admin-console__lead">
-          {way ? (
+          {homeWay ? (
+            review ? (
+              <Trans i18nKey="apps.publicReviewIntroHomeWay" values={values} components={mono} />
+            ) : (
+              <Trans i18nKey="apps.publicApproveIntroHomeWay" values={values} components={mono} />
+            )
+          ) : way ? (
             review ? (
               <Trans i18nKey="apps.publicReviewIntroBridgeWay" values={values} components={mono} />
             ) : (
@@ -555,8 +632,57 @@ function ApproveDialog({
             <div className="admin-console__edit-row-label">
               {publicAddress ? t("apps.publicAccess") : t("apps.publicWhatChanges")}
             </div>
-            {/* The director's sentences where it sent them. */}
-            <div className="admin-console__edit-row-value">{entry.access || signInOf(t, entry)}</div>
+            {/* The director's sentences where it sent them: for a home way, those of the chosen direction. */}
+            <div className="admin-console__edit-row-value">
+              {directions.length > 1 ? (
+                <div className="admin-console__choices" role="radiogroup" aria-label={t("apps.publicDirection")}>
+                  {directions.map((offered) => (
+                    <label
+                      key={offered.name}
+                      className={`admin-console__choice${offered.name === direction ? " admin-console__choice--selected" : ""}`}
+                    >
+                      <input
+                        type="radio"
+                        name="public-approve-direction"
+                        value={offered.name}
+                        checked={offered.name === direction}
+                        disabled={pending}
+                        onChange={() => setDirection(offered.name)}
+                      />
+                      <span>
+                        <span className="admin-console__choice-title">{directionLabel(t, offered.name, "choice")}</span>
+                        <span className="admin-console__choice-desc">
+                          {offered.name === "twoWay"
+                            ? t("apps.publicDirectionTwoWayDesc")
+                            : offered.name === "oneWay"
+                              ? t("apps.publicDirectionOneWayDesc")
+                              : ""}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ) : null}
+              <div>{chosen?.access || entry.access || signInOf(t, entry)}</div>
+              {chosen && chosen.scopes.length > 0 ? (
+                <div className="admin-console__hint">
+                  {t("apps.publicDirectionScopes")}
+                  {chosen.scopes.map((scope) => (
+                    <div key={scope} className="admin-console__mono">
+                      {scope}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+              {directions.length > 1 && direction === "twoWay" ? (
+                <div className="admin-console__warning" role="note">
+                  {t("apps.publicDirectionTwoWayWarning")}
+                </div>
+              ) : null}
+              {directions.length > 1 && review ? (
+                <div className="admin-console__hint">{t("apps.publicDirectionReplaces")}</div>
+              ) : null}
+            </div>
           </div>
           {entry.rateLimit ? (
             <div className="admin-console__edit-row">
@@ -596,6 +722,13 @@ function ApproveDialog({
                   {approval.expiresAt ? t("apps.publicUntil", { until: day(approval.expiresAt) }) : t("apps.publicNoEnd")}
                 </div>
                 {approval.reason ? <div>{t("apps.publicReason", { reason: approval.reason })}</div> : null}
+                {homeWay ? (
+                  <div>
+                    {t("apps.publicDirectionSoFar", {
+                      direction: directionLabel(t, entry.direction ?? "oneWay", "state"),
+                    })}
+                  </div>
+                ) : null}
                 <div className="admin-console__hint">{t("apps.publicSoFarReplaced")}</div>
               </div>
             </div>
@@ -791,6 +924,7 @@ function PathsCell({ entry }: { entry: ExposureEntry }) {
  * behind sign-in the session is required whatever the entry keeps.
  */
 function signInOf(t: TFunction, entry: ExposureEntry) {
+  if (isHomeWay(entry)) return t("apps.publicHomeWayCallers");
   if (isBridgeWay(entry)) return t("apps.publicBridgeWayCallers");
   if (!entry.authMode) return t("apps.publicNotKnown");
   if (!isPublic(entry)) return t("apps.publicSignInRequired");
@@ -799,9 +933,16 @@ function signInOf(t: TFunction, entry: ExposureEntry) {
   return t("apps.publicCheckedByApp", { mode: entry.authMode });
 }
 
-function StateCell({ entry }: { entry: ExposureEntry }) {
+/**
+ * The entry's state, and for an approved way of a home bridge the direction
+ * it is approved for, which everybody who reads the list sees.
+ */
+export function StateCell({ entry }: { entry: ExposureEntry }) {
   const { t } = useTranslation();
   const approval = entry.approval;
+  const direction = isHomeWay(entry) ? (
+    <span> · {directionLabel(t, entry.direction ?? "oneWay", "state")}</span>
+  ) : null;
   const approvedBy = approval ? (
     <div>
       <Trans
@@ -820,13 +961,20 @@ function StateCell({ entry }: { entry: ExposureEntry }) {
       return (
         <>
           <span className="admin-console__badge admin-console__badge--warn">{t("apps.publicRequested")}</span>
-          <div>{isPublic(entry) ? t("apps.publicRequestedDetail") : t("apps.publicRequestedDetailSignIn")}</div>
+          <div>
+            {isHomeWay(entry)
+              ? t("apps.publicRequestedDetailHomeWay")
+              : isPublic(entry)
+                ? t("apps.publicRequestedDetail")
+                : t("apps.publicRequestedDetailSignIn")}
+          </div>
         </>
       );
     case "approved":
       return (
         <>
           <span className="admin-console__badge admin-console__badge--ok">{t("apps.publicApproved")}</span>
+          {direction}
           {approvedBy}
           <div>{t("apps.publicReviewBy", { review: day(approval?.reviewAt) })}</div>
           <div>
@@ -841,7 +989,12 @@ function StateCell({ entry }: { entry: ExposureEntry }) {
       return (
         <>
           <span className="admin-console__badge admin-console__badge--warn">{t("apps.publicReviewDue")}</span>
-          <div>{t("apps.publicReviewDueDetail", { review: day(approval?.reviewAt) })}</div>
+          {direction}
+          <div>
+            {isHomeWay(entry)
+              ? t("apps.publicReviewDueDetailHomeWay", { review: day(approval?.reviewAt) })
+              : t("apps.publicReviewDueDetail", { review: day(approval?.reviewAt) })}
+          </div>
           {approvedBy}
           <div>
             {approval?.expiresAt

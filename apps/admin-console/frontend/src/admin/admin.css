@@ -1534,6 +1534,21 @@
   background: var(--gtn-paper-3);
 }
 
+/* Radio cards inside a row's value keep the cards' look: the rule above is
+   for the row's text boxes. What follows the cards is set apart from them. */
+.admin-console__edit-row-value input[type="radio"] {
+  padding: 0;
+  border: 0;
+}
+
+.admin-console__edit-row-value .admin-console__choices {
+  margin-bottom: 0.625rem;
+}
+
+.admin-console__edit-row-value .admin-console__warning {
+  margin: 0.625rem 0 0.35rem;
+}
+
 .admin-console__edit-actions {
   display: flex;
   flex-wrap: wrap;

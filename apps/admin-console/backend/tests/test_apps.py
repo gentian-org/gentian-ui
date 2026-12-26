@@ -220,7 +220,25 @@ def test_the_public_addresses_are_the_directors_answer_untouched(monkeypatch):
                 "authMode": "none",
                 "anyoneWithoutSignIn": True,
                 "mainAddress": False,
-            }
+            },
+            # A way of a home bridge, with the direction it is approved for
+            # and the ones it offers.
+            {
+                "install": "drive-bridge",
+                "exposureName": "files",
+                "state": "approved",
+                "kind": "bridgeWay",
+                "publicAddress": False,
+                "direction": "twoWay",
+                "directions": [
+                    {"name": "oneWay", "scopes": ["Files.Read"], "access": "Copies files in."},
+                    {
+                        "name": "twoWay",
+                        "scopes": ["Files.ReadWrite"],
+                        "access": "Copies files in and writes changes back.",
+                    },
+                ],
+            },
         ],
     }
     _fake_client(monkeypatch, body, seen)
@@ -314,6 +332,17 @@ def test_a_token_entrys_further_redirect_addresses_travel_as_given(monkeypatch):
     assert seen["json"] == sent
 
 
+@pytest.mark.parametrize("direction", ["oneWay", "twoWay"])
+def test_a_home_ways_direction_travels_as_chosen(monkeypatch, direction):
+    """The direction the approver chose reaches the director as it is: it,
+    and not this relay, decides whether the way offers it."""
+    seen: dict = {}
+    _fake_client(monkeypatch, {"status": "updated", "commit": "a1b2c3d4"}, seen, status=202)
+    sent = {"kind": "bridgeWay", "direction": direction}
+    assert _client().put(_entry, json=sent, headers=_person).status_code == 202
+    assert seen["json"] == sent
+
+
 def test_a_refusal_for_another_kind_is_the_directors(monkeypatch):
     seen: dict = {}
     refusal = {
@@ -350,6 +379,10 @@ def test_a_refusal_for_another_kind_is_the_directors(monkeypatch):
         {"clientRedirectURIs": "https://chat.acme.example/cb"},
         {"clientRedirectURIs": [7]},
         {"clientRedirectURIs": [f"https://a.example/{n}" for n in range(9)]},
+        # A direction there is not, or one that is not a word.
+        {"direction": "bothWays"},
+        {"direction": ""},
+        {"direction": True},
     ],
 )
 def test_an_approval_saying_anything_else_reaches_nobody(monkeypatch, body):

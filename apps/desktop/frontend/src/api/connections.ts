@@ -22,6 +22,8 @@ export type Connection = {
   connected: boolean;
   /** The kinds of data the connection copies into the workspace; absent for one the agents call. */
   keeps?: string[];
+  /** The kinds among `keeps` that are kept in step both ways: what changes here is written back to the service. */
+  both?: string[];
   /** True when a kind was switched on after the person connected: they have to connect again. */
   reconnect?: boolean;
   rounds?: ConnectionRound[];
