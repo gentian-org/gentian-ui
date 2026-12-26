@@ -791,7 +791,14 @@
     "approve": "Freigeben",
     "refuse": "Ablehnen",
     "refuseConfirm": "{{address}} ablehnen? Das Konto wird entfernt.",
-    "cannotBeRead": "Die wartenden Registrierungen dieses Arbeitsbereichs können nicht gelesen werden."
+    "cannotBeRead": "Die wartenden Registrierungen dieses Arbeitsbereichs können nicht gelesen werden.",
+    "approvedTitle": "Freigegebene Adressen",
+    "approvedLead": "Wer sich mit einer dieser Adressen registriert, kommt ohne Warten herein, auch nach der nächtlichen Entfernung. Wird eine wartende Registrierung freigegeben, kommt ihre Adresse hinzu.",
+    "approvedAdd": "Adresse freigeben",
+    "approvedPlaceholder": "name@example.org",
+    "colApproved": "Freigegeben",
+    "withdraw": "Zurückziehen",
+    "withdrawConfirm": "Freigabe von {{address}} zurückziehen? Die nächste Registrierung mit dieser Adresse wartet wieder. Ein Konto, das schon Zugang hat, bleibt."
   },
   "signUp": {
     "title": "Registrierung",
@@ -803,7 +810,7 @@
     "admissionCapped": "Begrenzte Plätze",
     "admissionCappedHint": "Konten werden aufgenommen, solange Plätze frei sind; die übrigen warten in der Reihe und erhalten ihren Platz bei der nächtlichen Entfernung.",
     "admissionApproval": "Freigabe",
-    "admissionApprovalHint": "Jedes Konto wartet, bis es eine Administratorin oder ein Administrator unter Mitglieder freigibt oder ablehnt.",
+    "admissionApprovalHint": "Jedes Konto wartet, bis es eine Administratorin oder ein Administrator unter Mitglieder freigibt oder ablehnt, außer die Adresse ist schon freigegeben.",
     "seats": "Plätze",
     "seatsHint": "Wie viele selbst registrierte Konten gleichzeitig im Arbeitsbereich sind.",
     "seatsRequired": "Begrenzte Plätze brauchen eine Anzahl Plätze, mindestens 1.",

@@ -1,7 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "@/api/client";
-import { approveSignUp, fetchSignUps, refuseSignUp, type WaitingSignUp } from "@/api/admin";
+import {
+  approveSignUp,
+  fetchSignUps,
+  refuseSignUp,
+  withdrawSignUp,
+  type ApprovedSignUp,
+  type WaitingSignUp,
+} from "@/api/admin";
 import { formatDate, formatDateTime } from "@/lib/format";
 import "./admin.css";
 
@@ -13,8 +21,9 @@ export const signUpsKey = ["admin", "people", "sign-ups"] as const;
  *
  * Which kind waits says how the workspace admits sign-ups: a pending account
  * waits for an administrator (admission by approval), a queued one for a seat
- * (a capped workspace). A workspace that admits everybody, or has nobody
- * waiting, shows nothing here.
+ * (a capped workspace). A workspace that admits by approval also shows the
+ * addresses it has approved, so that one can be added before anybody signs up
+ * with it. A workspace that admits everybody shows nothing here.
  */
 export function SignUpsCards() {
   const query = useQuery({
@@ -37,6 +46,7 @@ export function SignUpsCards() {
     <>
       {pending.length > 0 && <PendingCard pending={pending} />}
       {queued.length > 0 && <QueueCard queued={queued} />}
+      {query.data?.admission === "approval" && <ApprovedCard approved={query.data.approved ?? []} />}
     </>
   );
 }
@@ -136,6 +146,91 @@ function QueueCard({ queued }: { queued: WaitingSignUp[] }) {
             ))}
           </tbody>
         </table>
+      </div>
+    </div>
+  );
+}
+
+function ApprovedCard({ approved }: { approved: ApprovedSignUp[] }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [address, setAddress] = useState("");
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ["admin", "people"] });
+  const add = useMutation({
+    mutationFn: (value: string) => approveSignUp(value),
+    onSuccess: () => setAddress(""),
+    onSettled: refresh,
+  });
+  const withdraw = useMutation({ mutationFn: (value: string) => withdrawSignUp(value), onSettled: refresh });
+  const busy = add.isPending || withdraw.isPending;
+
+  return (
+    <div className="admin-console__card">
+      <div className="admin-console__card-main">
+        <h3 className="admin-console__card-title">{t("signUps.approvedTitle")}</h3>
+        <p className="admin-console__card-desc">{t("signUps.approvedLead")}</p>
+        <form
+          className="admin-console__form-grid"
+          autoComplete="off"
+          onSubmit={(e) => {
+            e.preventDefault();
+            add.mutate(address.trim());
+          }}
+        >
+          <div className="admin-console__field">
+            <label htmlFor="approve-address">{t("signUps.approvedAdd")}</label>
+            <input
+              id="approve-address"
+              type="email"
+              autoComplete="off"
+              data-1p-ignore
+              data-lpignore="true"
+              required
+              maxLength={254}
+              placeholder={t("signUps.approvedPlaceholder")}
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+            />
+          </div>
+          <div>
+            <button className="admin-console__btn admin-console__btn--primary" type="submit" disabled={busy}>
+              {t("signUps.approve")}
+            </button>
+          </div>
+        </form>
+        {add.isError && <p className="admin-console__error">{String(add.error)}</p>}
+        {approved.length > 0 && (
+          <table className="admin-console__table">
+            <thead>
+              <tr>
+                <th>{t("signUps.colAddress")}</th>
+                <th>{t("signUps.colApproved")}</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {approved.map((a) => (
+                <tr key={a.address}>
+                  <td className="admin-console__mono">{a.address}</td>
+                  <td>{formatDateTime(a.approvedAt)}</td>
+                  <td>
+                    <button
+                      className="admin-console__btn admin-console__btn--danger"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        if (window.confirm(t("signUps.withdrawConfirm", { address: a.address }))) withdraw.mutate(a.address);
+                      }}
+                    >
+                      {t("signUps.withdraw")}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {withdraw.isError && <p className="admin-console__error">{String(withdraw.error)}</p>}
       </div>
     </div>
   );

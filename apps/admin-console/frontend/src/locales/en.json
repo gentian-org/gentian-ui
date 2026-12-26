@@ -791,7 +791,14 @@
     "approve": "Approve",
     "refuse": "Refuse",
     "refuseConfirm": "Refuse {{address}}? The account is removed.",
-    "cannotBeRead": "The sign-ups waiting for this workspace cannot be read."
+    "cannotBeRead": "The sign-ups waiting for this workspace cannot be read.",
+    "approvedTitle": "Approved addresses",
+    "approvedLead": "Whoever signs up with one of these addresses comes in without waiting, also after the nightly removal. Approving a waiting sign-up adds its address here.",
+    "approvedAdd": "Approve an address",
+    "approvedPlaceholder": "name@example.org",
+    "colApproved": "Approved",
+    "withdraw": "Withdraw",
+    "withdrawConfirm": "Withdraw the approval of {{address}}? The next sign-up with it waits again. An account that is already in stays."
   },
   "signUp": {
     "title": "Sign-up",
@@ -803,7 +810,7 @@
     "admissionCapped": "Limited seats",
     "admissionCappedHint": "Accounts come in while seats are free; the others wait in line and get their seat at the nightly removal.",
     "admissionApproval": "Approval",
-    "admissionApprovalHint": "Every account waits until an administrator approves or refuses it under Members.",
+    "admissionApprovalHint": "Every account waits until an administrator approves or refuses it under Members, unless its address is approved already.",
     "seats": "Seats",
     "seatsHint": "How many signed-up accounts are in the workspace at once.",
     "seatsRequired": "Limited seats need a number of seats, at least 1.",

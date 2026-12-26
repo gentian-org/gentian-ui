@@ -1502,18 +1502,37 @@ export type WaitingSignUp = {
   seatAt?: string;
 };
 
+/** An address whose accounts come in without waiting. */
+export type ApprovedSignUp = { address: string; approvedAt: string; by?: string };
+
+/**
+ * The waiting accounts, how the workspace admits sign-ups and the addresses
+ * it has approved. A platform that keeps no approved addresses sends the
+ * waiting accounts alone.
+ */
+export type SignUpList = {
+  signUps: WaitingSignUp[];
+  admission?: SignUpAdmission;
+  approved?: ApprovedSignUp[];
+};
+
 export function fetchSignUps(tenant?: string) {
-  return apiFetch<{ signUps: WaitingSignUp[] }>(`/admin/sign-ups${tenantQuery(tenant)}`);
+  return apiFetch<SignUpList>(`/admin/sign-ups${tenantQuery(tenant)}`);
 }
 
-/** Let one pending account in. */
+/** Approve an address: a pending account with it comes in, and so does every later one. */
 export function approveSignUp(address: string, tenant?: string) {
-  return postAction<{ address: string; approved: boolean }>("/admin/sign-ups/approve", { address }, tenant);
+  return postAction<{ address: string; approved: boolean; waited?: boolean }>("/admin/sign-ups/approve", { address }, tenant);
 }
 
 /** Refuse one waiting account; the account is removed. */
 export function refuseSignUp(address: string, tenant?: string) {
   return postAction<{ address: string; approved: boolean }>("/admin/sign-ups/refuse", { address }, tenant);
+}
+
+/** Take an approval back; an account that is in stays in. */
+export function withdrawSignUp(address: string, tenant?: string) {
+  return postAction<{ address: string; approved: boolean }>("/admin/sign-ups/withdraw", { address }, tenant);
 }
 
 // A sign-up workspace's options (gentian-os Tenant spec.signUp). The

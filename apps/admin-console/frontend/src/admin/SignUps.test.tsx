@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import "@/lib/i18n";
-import type { WaitingSignUp } from "@/api/admin";
+import type { SignUpList, WaitingSignUp } from "@/api/admin";
 import { formatDate } from "@/lib/format";
 import { SignUpsCards, signUpsKey } from "./SignUps";
 
@@ -30,9 +30,9 @@ const queued: WaitingSignUp[] = [
   },
 ];
 
-function render(signUps: WaitingSignUp[]) {
+function render(signUps: WaitingSignUp[], more: Partial<SignUpList> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(signUpsKey, { signUps });
+  client.setQueryData(signUpsKey, { signUps, ...more });
   return renderToString(
     <QueryClientProvider client={client}>
       <SignUpsCards />
@@ -53,6 +53,23 @@ describe("SignUpsCards", () => {
     expect(html).toContain("Refuse");
     expect(html).not.toContain("waiting for a seat");
     expect(html).not.toContain("tenant");
+  });
+
+  it("shows the approved addresses of a workspace that admits by approval, also when nobody waits", () => {
+    const html = render([], {
+      admission: "approval",
+      approved: [{ address: "dora@example.org", approvedAt: "2026-12-01T10:00:00Z" }],
+    });
+    expect(html).toContain("Approved addresses");
+    expect(html).toContain("dora@example.org");
+    expect(html).toContain("Withdraw");
+    expect(html).not.toContain("tenant");
+    expect(render([], { admission: "approval", approved: [] })).toContain('type="email"');
+  });
+
+  it("shows no approved addresses where sign-ups come in another way", () => {
+    expect(render([], { admission: "open", approved: [] })).toBe("");
+    expect(render(queued, { admission: "capped", approved: [] })).not.toContain("Approved addresses");
   });
 
   it("shows the queue of a capped workspace read-only, in place order, with the night of the seat", () => {
