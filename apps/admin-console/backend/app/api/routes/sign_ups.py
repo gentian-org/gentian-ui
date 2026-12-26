@@ -6,10 +6,11 @@ with a seat limit (`capped`) queues the accounts beyond its seats and seats
 them at the nightly run. The operator keeps both, the director lists them and
 relays the decisions, and it decides who may (can_administer on the tenant).
 
-Three relays, nothing more: the caller's own token, the director's answer
-unchanged, a refusal included. Approving applies to a pending account only;
-refusing removes the account. The body names the account by its address,
-which is how the list names it.
+Four relays, nothing more: the caller's own token, the director's answer
+unchanged, a refusal included. Approving is of an address: a pending account
+with it comes in, and so does every account made with it later, until the
+approval is withdrawn. Refusing removes the waiting account. The body names
+the address, which is how the list names an account.
 """
 
 from urllib.parse import quote
@@ -33,8 +34,8 @@ def _path(settings: Settings, tenant: str | None, rest: str = "") -> str:
 class Decision(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    # The waiting account's address, as the list gives it. Whether it waits
-    # is the director's answer (404 when it does not).
+    # One address. Whether an account waits with it, or whether it is
+    # approved, is the director's answer.
     address: StrictStr = Field(min_length=3, max_length=254)
 
 
@@ -46,7 +47,7 @@ async def sign_ups(
     settings: Settings = Depends(get_settings),
 ) -> Response:
     """The waiting accounts: pending a decision, or queued for a seat with
-    their place and when they get it."""
+    their place and when they get it; and the approved addresses."""
     return await director.forward(settings, "GET", _path(settings, tenant), bearer_of(credentials))
 
 
@@ -58,7 +59,7 @@ async def approve(
     _user: dict = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    """Let one pending account in."""
+    """Approve one address, and let the account that waits with it in."""
     return await director.forward(
         settings,
         "POST",
@@ -81,6 +82,24 @@ async def refuse(
         settings,
         "POST",
         _path(settings, tenant, "/actions/refuse"),
+        bearer_of(credentials),
+        json_body={"address": body.address},
+    )
+
+
+@router.post("/withdraw")
+async def withdraw(
+    body: Decision,
+    tenant: str | None = Query(default=None),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Take one approval back. An account that is in stays in."""
+    return await director.forward(
+        settings,
+        "POST",
+        _path(settings, tenant, "/actions/withdraw"),
         bearer_of(credentials),
         json_body={"address": body.address},
     )

@@ -83,7 +83,7 @@ def test_the_list_is_the_directors_answer_for_this_tenant_untouched(upstream):
     assert seen["auth"] == "Bearer admin-token"
 
 
-@pytest.mark.parametrize("verb", ["approve", "refuse"])
+@pytest.mark.parametrize("verb", ["approve", "refuse", "withdraw"])
 def test_a_decision_goes_to_the_directors_action_as_the_caller(upstream, verb):
     upstream["body"] = {"address": "ann@example.org", "approved": verb == "approve"}
     answer = _client().post(
