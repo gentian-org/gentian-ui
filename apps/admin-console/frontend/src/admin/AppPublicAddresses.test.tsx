@@ -84,7 +84,7 @@ describe("approving a way of a home bridge", () => {
   it("offers no choice where the bridge cannot write back", () => {
     const html = dialog(homeWay({ directions: [oneWay] }));
     expect(html).not.toContain('type="radio"');
-    expect(html).toContain(oneWay.access.replace("'", "&#x27;"));
+    expect(html).toContain(oneWay.access.replaceAll("'", "&#x27;"));
     expect(html).not.toContain("admin-console__warning");
   });
 
