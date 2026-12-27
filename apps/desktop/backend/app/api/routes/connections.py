@@ -17,11 +17,12 @@ A workspace whose apps name no outside service has no liaison. The list then
 says so (``available: false``) and the panel shows no Connections tab.
 """
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Path, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.auth import get_signed_in_user
 from app.core.config import Settings, get_settings
@@ -34,6 +35,25 @@ _TIMEOUT = httpx.Timeout(15.0)
 _CHANGING = {"X-Liaison-Request": "1"}
 # A connection is named after the agent bridge that names the service.
 Name = Annotated[str, Path(pattern=r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")]
+# A kind of data a connection keeps in step: files, calendars, contacts.
+Kind = Annotated[str, Path(pattern=r"^[a-z]([a-z0-9-]{0,30}[a-z0-9])?$")]
+
+
+class HeldAnswer(BaseModel):
+    """What the person decides about the deletions a round holds back."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # release: move them to the trash at the service; restore: bring them back here.
+    answer: Literal["release", "restore"]
+    # How many held deletions the person was shown; the liaison refuses an
+    # answer to a set that changed since.
+    count: int = Field(strict=True, ge=1)
+
+
+def _held_url(base: str, name: str, kind: str) -> str:
+    """Where the liaison takes the answer to a kind's held deletions."""
+    return f"{base}/api/v1/connections/{name}/held/{kind}"
 
 
 def _token(credentials: HTTPAuthorizationCredentials | None) -> str:
@@ -47,11 +67,14 @@ def _liaison(settings: Settings) -> str | None:
     return url.rstrip("/") if url else None
 
 
-async def _ask(method: str, url: str, token: str, headers: dict | None = None) -> httpx.Response:
+async def _ask(
+    method: str, url: str, token: str, headers: dict | None = None, body: dict | None = None
+) -> httpx.Response:
+    sent = {"Authorization": f"Bearer {token}", **(headers or {})}
     async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
-        return await client.request(
-            method, url, headers={"Authorization": f"Bearer {token}", **(headers or {})}
-        )
+        if body is None:
+            return await client.request(method, url, headers=sent)
+        return await client.request(method, url, headers=sent, json=body)
 
 
 def _relay(upstream: httpx.Response) -> Response:
@@ -126,6 +149,32 @@ async def disconnect(
     try:
         upstream = await _ask(
             "POST", f"{base}/api/v1/connections/{name}/disconnect", _token(credentials), _CHANGING
+        )
+    except httpx.RequestError as exc:
+        raise _unreachable() from exc
+    return _relay(upstream)
+
+
+@router.post("/{name}/held/{kind}", status_code=204)
+async def answer_held(
+    name: Name,
+    kind: Kind,
+    body: HeldAnswer,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_signed_in_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Hands on this person's answer to the deletions of one kind a round holds back."""
+    base = _liaison(settings)
+    if base is None:
+        raise HTTPException(status_code=404, detail="This workspace has no connections.")
+    try:
+        upstream = await _ask(
+            "POST",
+            _held_url(base, name, kind),
+            _token(credentials),
+            _CHANGING,
+            {"answer": body.answer, "count": body.count},
         )
     except httpx.RequestError as exc:
         raise _unreachable() from exc
