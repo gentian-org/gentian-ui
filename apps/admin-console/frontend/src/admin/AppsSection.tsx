@@ -34,6 +34,7 @@ import { ApiError } from "@/api/client";
 import { AppLeftovers } from "./AppLeftovers";
 import { APP_KINDS, groupApps, usersOf, type AppKind, type AppUser } from "./appGroups";
 import { AppPublicAddresses } from "./AppPublicAddresses";
+import { AppSettings } from "./AppSettings";
 import { PositionChecklist, choosablePositions } from "./PositionChecklist";
 import { RoleHolders } from "./RoleHolders";
 import { AppUpdatePart } from "./AppUpdate";
@@ -421,8 +422,9 @@ function Standing({
  * One app's Details: a panel on top of the Apps list, with everything this
  * console knows about the app and everything it can do to it.
  *
- * From the top: how the app stands, who has it, what it exchanges with other
- * apps, what it asked of the platform, what it asks to have on the internet
+ * From the top: how the app stands, who has it, the settings its profile
+ * declares (shown only for an app that declares some), what it exchanges with
+ * other apps, what it asked of the platform, what it asks to have on the internet
  * (shown only for an app that asks), taking it away, and -- last -- what
  * earlier builds of it left on the cluster.
  *
@@ -485,6 +487,7 @@ function AppDetails({
         {outcome ? <OutcomeNotice outcome={outcome} /> : null}
         <StatePart row={row} tenant={tenant} declaredKnown={declaredKnown} statesKnown={statesKnown} />
         <AccessPart row={row} tenant={tenant} onOutcome={onOutcome} />
+        {row.declared ? <AppSettings app={row.profile} /> : null}
         <IntegrationsPart row={row} tenant={tenant} onOpenIntegrations={onOpenIntegrations} />
         <PrivilegesPart row={row} />
         <AppPublicAddresses app={row.profile} addons={row.declared?.addons ?? []} />

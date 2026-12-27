@@ -1100,3 +1100,90 @@ def test_an_update_of_no_valid_name_never_reaches_the_director(monkeypatch):
     answer = _client().post("/api/v1/admin/apps/..%2Fx/update", headers=_person)
     assert answer.status_code in (400, 404)
     assert "url" not in seen
+
+
+# -- an app's settings --------------------------------------------------------
+
+_settings_path = "/api/v1/admin/apps/drive-bridge/settings"
+
+
+def test_an_apps_settings_are_the_directors_for_this_tenant(monkeypatch):
+    seen: dict = {}
+    body = {
+        "settings": [
+            {
+                "name": "interval",
+                "displayName": "How often it runs",
+                "type": "choice",
+                "default": "1h",
+                "options": [{"value": "15m", "displayName": "Every 15 minutes"}],
+                "value": "15m",
+                "effective": "15m",
+            },
+            {"name": "files", "type": "wayDirection", "way": "files", "effective": "oneWay", "approved": "oneWay"},
+        ]
+    }
+    _fake_client(monkeypatch, body, seen)
+    answer = _client().get(_settings_path, headers=_person)
+    assert answer.status_code == 200
+    assert answer.json() == body
+    assert (seen["method"], seen["url"]) == ("GET", f"{_base}/apps/drive-bridge/settings")
+    assert seen["auth"] == "Bearer person-token"
+    assert seen["json"] is None
+
+
+def test_saving_settings_sends_exactly_the_values_given_a_null_included(monkeypatch):
+    """A null is what takes the administrator's value away: it travels as a
+    null and is not dropped on the way."""
+    seen: dict = {}
+    _fake_client(monkeypatch, {"status": "updated", "commit": "a1b2c3d4"}, seen, status=202)
+    sent = {"values": {"interval": "15m", "files": None, "trash": "true", "batch": "50"}}
+    answer = _client().put(_settings_path, json=sent, headers=_person)
+    assert answer.status_code == 202
+    assert answer.json() == {"status": "updated", "commit": "a1b2c3d4"}
+    assert (seen["method"], seen["url"]) == ("PUT", f"{_base}/apps/drive-bridge/settings")
+    assert seen["auth"] == "Bearer person-token"
+    assert seen["json"] == sent
+
+
+def test_a_refused_value_is_passed_on_with_the_directors_words(monkeypatch):
+    seen: dict = {}
+    refusal = {"error": "interval: 2m is not one of 15m, 1h, 6h.", "request_id": "r-1"}
+    _fake_client(monkeypatch, refusal, seen, status=400)
+    answer = _client().put(_settings_path, json={"values": {"interval": "2m"}}, headers=_person)
+    assert answer.status_code == 400
+    assert answer.json() == refusal
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"values": {"interval": "15m"}, "tenant": "other"},
+        {"values": ["interval"]},
+        {"values": {"interval": {"nested": "x"}}},
+        {"values": {"interval": 1.5}},
+        {"values": {"batch": 50}},
+        {"values": {"trash": True}},
+        {"values": {"interval": ["15m"]}},
+    ],
+)
+def test_a_settings_body_that_is_not_names_and_values_is_refused_here(monkeypatch, body):
+    seen: dict = {}
+    _fake_client(monkeypatch, {"status": "updated"}, seen, status=202)
+    assert _client().put(_settings_path, json=body, headers=_person).status_code == 422
+    assert seen == {}
+
+
+@pytest.mark.parametrize("method", ["get", "put"])
+def test_settings_are_asked_only_for_a_name_that_is_an_apps(monkeypatch, method):
+    seen: dict = {}
+    _fake_client(monkeypatch, {"settings": []}, seen)
+    client = _client()
+    kwargs = {"json": {"values": {}}} if method == "put" else {}
+    for profile in ("%2e%2e", "a.b", "Drive", "other%2Fapps"):
+        refused = getattr(client, method)(
+            f"/api/v1/admin/apps/{profile}/settings?tenant=other", headers=_person, **kwargs
+        )
+        assert refused.status_code in (400, 404, 405)
+        assert seen == {}
