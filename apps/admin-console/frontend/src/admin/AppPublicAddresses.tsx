@@ -537,7 +537,7 @@ export function ApproveDialog({
   return (
     <dialog
       ref={ref}
-      className="admin-console__dialog"
+      className="admin-console__dialog admin-console__dialog--approval"
       aria-labelledby="public-approve-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -668,9 +668,9 @@ export function ApproveDialog({
                 <div className="admin-console__hint">
                   {t("apps.publicDirectionScopes")}
                   {chosen.scopes.map((scope) => (
-                    <div key={scope} className="admin-console__mono">
+                    <span key={scope} className="admin-console__mono admin-console__scope">
                       {scope}
-                    </div>
+                    </span>
                   ))}
                 </div>
               ) : null}
@@ -735,28 +735,36 @@ export function ApproveDialog({
           ) : null}
         </div>
 
-        <label className="admin-console__label" htmlFor="public-approve-expires">
-          <span className="admin-console__label-text">{t("apps.publicExpiresLabel")}</span>
-          <input
-            id="public-approve-expires"
-            type="date"
-            value={expires}
-            disabled={pending}
-            onChange={(e) => setExpires(e.target.value)}
-          />
-        </label>
-        <p className="admin-console__hint">{t("apps.publicExpiresHint")}</p>
-        <label className="admin-console__label" htmlFor="public-approve-reason">
-          <span className="admin-console__label-text">{t("apps.publicReasonLabel")}</span>
-          <input
-            id="public-approve-reason"
-            type="text"
-            value={reason}
-            autoComplete="off"
-            disabled={pending}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </label>
+        {/* When it ends and why, side by side where there is room. */}
+        <div className="admin-console__pair">
+          <div className="admin-console__stack">
+            <label className="admin-console__label" htmlFor="public-approve-expires">
+              <span className="admin-console__label-text">{t("apps.publicExpiresLabel")}</span>
+              <input
+                id="public-approve-expires"
+                type="date"
+                value={expires}
+                disabled={pending}
+                onChange={(e) => setExpires(e.target.value)}
+              />
+            </label>
+            <p className="admin-console__hint">{t("apps.publicExpiresHint")}</p>
+          </div>
+          <div className="admin-console__stack">
+            <label className="admin-console__label" htmlFor="public-approve-reason">
+              <span className="admin-console__label-text">{t("apps.publicReasonLabel")}</span>
+              <input
+                id="public-approve-reason"
+                type="text"
+                value={reason}
+                autoComplete="off"
+                disabled={pending}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </label>
+            <p className="admin-console__hint">{t("apps.publicRecorded")}</p>
+          </div>
+        </div>
         {tokenEntry ? (
           <>
             <label className="admin-console__label" htmlFor="public-approve-redirects">
@@ -774,7 +782,6 @@ export function ApproveDialog({
             <p className="admin-console__hint">{t("apps.publicRedirectsHint")}</p>
           </>
         ) : null}
-        <p className="admin-console__hint">{t("apps.publicRecorded")}</p>
 
         {main ? (
           <div className="admin-console__warning">

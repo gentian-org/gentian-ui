@@ -1502,7 +1502,9 @@
 
 .admin-console__edit-row {
   display: grid;
-  grid-template-columns: 10rem 1fr;
+  /* The value may shrink below its longest word, which then breaks: a long
+     address or scope never pushes the row wider than what holds it. */
+  grid-template-columns: 10rem minmax(0, 1fr);
   gap: 1rem;
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--gtn-border);
@@ -1524,6 +1526,7 @@
 
 .admin-console__edit-row-value {
   font-size: 0.875rem;
+  overflow-wrap: anywhere;
 }
 
 .admin-console__edit-row-value input {
@@ -1881,6 +1884,57 @@
    asking one question. Wide enough for the tables inside it. */
 .admin-console__dialog--wide {
   width: min(64rem, calc(100vw - 2rem));
+}
+
+/* An approval reads the director's long sentences: wider than a question,
+   each label over its value so the text has the whole width, and the
+   choices side by side. */
+.admin-console__dialog--approval {
+  width: min(60rem, calc(100vw - 2rem));
+}
+
+.admin-console__dialog--approval .admin-console__edit-row {
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+}
+
+.admin-console__dialog--approval .admin-console__edit-row-label {
+  padding-top: 0.15rem;
+}
+
+.admin-console__dialog--approval .admin-console__dialog-body {
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+
+/* A scope follows the words that introduce it, on their line. */
+.admin-console__scope {
+  display: inline-block;
+  margin-left: 0.5em;
+}
+
+.admin-console__dialog--approval .admin-console__lead {
+  max-width: none;
+}
+
+/* A field and the hint under it belong together: closer than the fields. */
+.admin-console__pair .admin-console__stack {
+  gap: 0.35rem;
+  max-width: none;
+}
+
+/* Two fields side by side where there is room, one over the other where not. */
+.admin-console__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.75rem 1.25rem;
+  align-items: start;
+}
+
+.admin-console__dialog--approval .admin-console__choices {
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  max-width: none;
 }
 
 .admin-console__dialog-head {
