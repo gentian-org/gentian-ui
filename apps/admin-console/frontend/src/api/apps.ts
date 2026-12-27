@@ -419,6 +419,76 @@ export function withdrawExposure(install: string, name: string) {
 }
 
 /**
+ * A setting's value as the director serves and takes it: always a string.
+ * A switch is "true" or "false", a number its decimal digits, a choice one
+ * of its options' values, a direction "oneWay" or "twoWay".
+ */
+export type AppSettingValue = string;
+
+/** One choice a `choice` setting offers. */
+export type AppSettingOption = {
+  value: string;
+  displayName?: string;
+  /** What choosing it implies. */
+  description?: string;
+};
+
+/**
+ * One setting an installed app's profile declares, with what the workspace
+ * administrator set for it and what applies.
+ *
+ * A `wayDirection` setting is the direction of one way of a home bridge. It
+ * has no default: unset, the way goes as its approval says. It only narrows
+ * that approval, so the way goes both ways only when two way was approved
+ * and this setting is not `oneWay`.
+ */
+export type AppSetting = {
+  name: string;
+  displayName?: string;
+  /** What the setting does and what a choice implies. */
+  description?: string;
+  type: "boolean" | "choice" | "integer" | "wayDirection" | (string & {});
+  /** Absent on a `wayDirection`, which has none. */
+  default?: AppSettingValue;
+  /** On a `choice`: what can be chosen. */
+  options?: AppSettingOption[];
+  /** On an `integer`: the bounds, each inclusive. */
+  minimum?: number;
+  maximum?: number;
+  /** On a `wayDirection`: the way it is the direction of. */
+  way?: string;
+  /**
+   * What the administrator set, as it was set: it can be a value the
+   * installed build no longer takes. Absent while the setting is at its default.
+   */
+  value?: AppSettingValue;
+  /** What applies. On a `wayDirection`, empty while the way is not approved. */
+  effective?: AppSettingValue;
+  /** On a `wayDirection`: the direction the way is approved for, empty while it is not approved. */
+  approved?: SyncDirection | "";
+};
+
+const settingsPath = (install: string) => `/admin/apps/${encodeURIComponent(install)}/settings`;
+
+/** The settings an installed app declares. An app that declares none answers an empty list. */
+export function getAppSettings(install: string) {
+  return apiFetch<{ settings?: AppSetting[] }>(settingsPath(install));
+}
+
+/**
+ * State values for an app's settings, by name. A null takes the
+ * administrator's value away; a setting that is not named stays as it is.
+ * A commit, of all the values or of none: `updated` with a `commit` when git
+ * changed, `no_change` without one when every value already was as asked.
+ */
+export function saveAppSettings(install: string, values: Record<string, AppSettingValue | null>) {
+  return apiFetch<AppWriteResult>(settingsPath(install), {
+    method: "PUT",
+    body: JSON.stringify({ values }),
+  });
+}
+
+/**
  * Whether a leftover sign-in configuration is still read. An app's sign-in
  * clients are configured from the one piece labeled with the app's name (an
  * extension's, from its parent app's) and from no other piece.

@@ -370,6 +370,64 @@ async def remove_residue(
     )
 
 
+@router.get("/{profile}/settings")
+async def app_settings(
+    profile: str,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """The settings one installed app's profile declares: each with what it
+    means, its default, what the administrator set and what applies. A read,
+    of what git declares; an app that declares none answers an empty list."""
+    return await director.forward(
+        settings,
+        "GET",
+        f"/v1/tenants/{settings.tenant_id}/apps/{_name(profile)}/settings",
+        bearer_of(credentials),
+    )
+
+
+class AppSettingsBody(BaseModel):
+    """The values an administrator states for an app's settings, by the
+    setting's name. A null takes the administrator's value away, so the
+    setting is at its default again; a setting that is not named stays as it
+    is. Every value is a string, as the director serves and takes them: a
+    switch is "true" or "false", a number its decimal digits. A field this
+    does not name is refused rather than dropped, and so is a value of
+    another type; whether a string is one the setting takes is the
+    director's answer."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    values: dict[StrictStr, StrictStr | None] = Field(max_length=64)
+
+
+@router.put("/{profile}/settings")
+async def set_app_settings(
+    profile: str,
+    body: AppSettingsBody,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """State values for one installed app's settings. A commit, of all the
+    values named or of none.
+
+    The director's write for this console's tenant, as the person. Whether
+    they may is the director's, and so is whether each value is one its
+    setting takes: a refusal arrives with its status and its words. Exactly
+    what was given travels, a null included -- it is what takes a value away.
+    """
+    return await director.forward(
+        settings,
+        "PUT",
+        f"/v1/tenants/{settings.tenant_id}/apps/{_name(profile)}/settings",
+        bearer_of(credentials),
+        json_body={"values": body.values},
+    )
+
+
 class PositionsBody(BaseModel):
     """The positions an app is given to. Required: a request that did not
     say is not one to guess at. An empty list gives the app to no position."""
