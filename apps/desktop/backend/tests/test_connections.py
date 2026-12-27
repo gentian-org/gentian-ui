@@ -46,8 +46,8 @@ def _fake(monkeypatch, respond):
         async def __aexit__(self, *a):
             return False
 
-        async def request(self, method, url, headers=None):
-            seen.append({"method": method, "url": url, "headers": headers or {}})
+        async def request(self, method, url, headers=None, **more):
+            seen.append({"method": method, "url": url, "headers": headers or {}, **more})
             return respond(method, url)
 
     monkeypatch.setattr(connections.httpx, "AsyncClient", FakeClient)
@@ -117,3 +117,63 @@ def test_a_name_that_is_not_a_bridges_is_refused_before_the_liaison_is_asked(mon
     for name in ["Plaud", "a_b", "-x", "x" * 70]:
         assert client.post(f"/api/v1/account/connections/{name}/connect", headers=AUTH).status_code == 422
     assert seen == []
+
+
+HELD = "/api/v1/account/connections/microsoft-365-bridge/held/files"
+GIVEN = {"answer": "release", "count": 40}
+
+
+def test_an_answer_to_held_deletions_reaches_the_liaison_as_given(monkeypatch):
+    seen = _fake(monkeypatch, lambda m, u: httpx.Response(204))
+    client = _client(_settings())
+    for choice in ["release", "restore"]:
+        answer = client.post(HELD, headers=AUTH, json={"answer": choice, "count": 40})
+        assert answer.status_code == 204
+        assert answer.content == b""
+    assert seen == [
+        {
+            "method": "POST",
+            "url": "http://liaison:8000/api/v1/connections/microsoft-365-bridge/held/files",
+            "headers": {"Authorization": "Bearer person-token", "X-Liaison-Request": "1"},
+            "json": {"answer": choice, "count": 40},
+        }
+        for choice in ["release", "restore"]
+    ]
+
+
+def test_a_refused_answer_comes_back_as_given(monkeypatch):
+    _fake(monkeypatch, lambda m, u: httpx.Response(409, json={"detail": "Nothing is held."}))
+    answer = _client(_settings()).post(HELD, headers=AUTH, json={"answer": "release", "count": 40})
+    assert answer.status_code == 409
+    assert answer.json() == {"detail": "Nothing is held."}
+
+
+def test_an_answer_that_is_not_one_of_the_two_is_refused_before_the_liaison_is_asked(monkeypatch):
+    seen = _fake(monkeypatch, lambda m, u: httpx.Response(200, json={}))
+    client = _client(_settings())
+    bodies = [
+        {},
+        {"answer": "release"},
+        {"count": 40},
+        {"answer": "delete", "count": 40},
+        {"answer": ["release"], "count": 40},
+        {"answer": "release", "count": 0},
+        {"answer": "release", "count": "40"},
+        {"answer": "release", "count": 40, "kind": "files"},
+    ]
+    for body in bodies:
+        assert client.post(HELD, headers=AUTH, json=body).status_code == 422
+    for kind in ["Files", "a_b", "-x", "x" * 40]:
+        path = f"/api/v1/account/connections/microsoft-365-bridge/held/{kind}"
+        assert client.post(path, headers=AUTH, json=GIVEN).status_code == 422
+    assert seen == []
+
+
+def test_an_answer_without_a_liaison_or_a_reachable_one_fails_plainly(monkeypatch):
+    def refuse(m, u):
+        raise httpx.ConnectError("no such host")
+
+    _fake(monkeypatch, refuse)
+    assert _client(_settings()).post(HELD, headers=AUTH, json=GIVEN).status_code == 502
+    answer = _client(_settings(LIAISON_URL=None)).post(HELD, headers=AUTH, json=GIVEN)
+    assert answer.status_code == 404

@@ -13,6 +13,18 @@ export type ConnectionRound = {
   detail?: string;
   /** How many items are kept in step. */
   items: number;
+  /** Deletions made here that the round holds back, because they are many, until the person decides. */
+  held?: HeldDeletions;
+};
+
+/** What the person decides about held deletions: move them to the trash at the service, or bring the items back here. */
+export type HeldAnswer = "release" | "restore";
+
+export type HeldDeletions = {
+  /** How many deletions are held back. */
+  count: number;
+  /** Present once the person answered and the next round has not acted on it yet. */
+  answer?: HeldAnswer;
 };
 
 /** A service outside the workspace the person can sign in to. */
@@ -35,8 +47,21 @@ export type Connections = {
   connections: Connection[];
 };
 
+/** A request the desktop or the liaison refused, with the status it was refused with. */
+export class ConnectionsError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 async function connectionsFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {};
+  if (init?.body) {
+    headers["Content-Type"] = "application/json";
+  }
   const token = getAccessToken();
   if (token) {
     headers.Authorization = `Bearer ${token}`;
@@ -50,12 +75,11 @@ async function connectionsFetch<T>(path: string, init?: RequestInit): Promise<T>
     } catch {
       // ignore
     }
-    throw new Error(detail || `Request failed (${response.status})`);
+    throw new ConnectionsError(detail || `Request failed (${response.status})`, response.status);
   }
-  if (response.status === 204) {
-    return undefined as T;
-  }
-  return (await response.json()) as T;
+  // An action may answer with nothing at all.
+  const text = response.status === 204 ? "" : await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 export function fetchConnections() {
@@ -71,4 +95,16 @@ export function startConnection(name: string) {
 
 export function endConnection(name: string) {
   return connectionsFetch<void>(`/${encodeURIComponent(name)}/disconnect`, { method: "POST" });
+}
+
+/**
+ * Answers the deletions of one kind that a round holds back; the next round
+ * acts on the answer. `count` is the number the person was shown: the answer
+ * is refused with 409 when the held deletions changed since.
+ */
+export function answerHeldDeletions(name: string, kind: string, answer: HeldAnswer, count: number) {
+  return connectionsFetch<void>(
+    `/${encodeURIComponent(name)}/held/${encodeURIComponent(kind)}`,
+    { method: "POST", body: JSON.stringify({ answer, count }) },
+  );
 }
