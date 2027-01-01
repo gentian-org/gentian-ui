@@ -1,6 +1,6 @@
 # The concierge: static files, nothing to build. Served by the same small
 # static server the consoles' web images run, as the same unprivileged user.
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 # serve 14.2.4 serves with serve-handler 6.1.6, the version the header tests
 # run serve.json against (package.json): bump the two together.
 RUN npm install -g serve@14.2.4
